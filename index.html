@@ -1253,13 +1253,13 @@ footer {
       <!-- Inline proof numbers — no separate section needed -->
       <div class="me-proof">
         <div class="me-proof-item me-proof-item--center">
-          <div class="me-proof-val" style="color:var(--rose)" data-target="33" data-prefix="$" data-suffix="K">$0K</div>
+          <div class="me-proof-val" style="color:var(--rose)" data-target="33" data-prefix="$" data-suffix="K">$33K</div>
           <div class="me-proof-unit">per year saved</div>
           <div class="me-proof-desc">AWS cost savings</div>
         </div>
         <canvas class="me-proof-sep" width="20"></canvas>
         <div class="me-proof-item me-proof-item--center">
-          <div class="me-proof-val" style="color:var(--blue)" data-prefix="-" data-suffix="%" data-target="60">-0%</div>
+          <div class="me-proof-val" style="color:var(--blue)" data-prefix="-" data-suffix="%" data-target="60">-60%</div>
           <div class="me-proof-unit">faster queries</div>
           <div class="me-proof-desc">Iceberg migration</div>
         </div>
@@ -1274,13 +1274,13 @@ footer {
       <!-- Secondary stats row — business oriented -->
       <div class="me-proof me-proof--secondary">
         <div class="me-proof-item me-proof-item--center">
-          <div class="me-proof-val" style="color:var(--amber)" data-prefix="$" data-from="100" data-target="0">$100</div>
+          <div class="me-proof-val" style="color:var(--amber)" data-prefix="$" data-from="100" data-target="0">$0</div>
           <div class="me-proof-unit">to scope your project</div>
           <div class="me-proof-desc">understand the problem before any money moves</div>
         </div>
         <canvas class="me-proof-sep me-proof-sep--sm" width="20"></canvas>
         <div class="me-proof-item me-proof-item--center">
-          <div class="me-proof-val me-proof-val--inf" style="color:var(--lav)" data-infinite="true">0</div>
+          <div class="me-proof-val me-proof-val--inf" style="color:var(--lav)" data-infinite="true">∞</div>
           <div class="me-proof-unit">days after handover support</div>
           <div class="me-proof-desc">questions, tweaks, whatever comes up — anytime</div>
         </div>
@@ -1758,12 +1758,20 @@ function drawProofSeparators() {
   });
 }
 
+// The HTML holds the final numbers, so the stats read correctly with no JS,
+// with reduced motion, or if anything earlier in the load handler throws.
+// Only when we are sure the animation can run do we reset to the start value.
 function animateCounters() {
+  const reduceMotion = window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduceMotion || !('IntersectionObserver' in window)) return;
+
   document.querySelectorAll('[data-target]').forEach(el => {
     const target = parseInt(el.dataset.target);
     const from   = el.dataset.from !== undefined ? parseInt(el.dataset.from) : null;
     const prefix = el.dataset.prefix || '';
     const suffix = el.dataset.suffix || '';
+    el.textContent = prefix + (from !== null ? from : 0) + suffix;
     let start = 0;
     const duration = 1800;
     const step = (timestamp) => {
@@ -1783,6 +1791,7 @@ function animateCounters() {
   });
 
   document.querySelectorAll('[data-infinite]').forEach(el => {
+    el.textContent = '0';
     let start = 0;
     const duration = 2200;
     const step = (timestamp) => {
