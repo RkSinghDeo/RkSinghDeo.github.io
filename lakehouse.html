@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Iceberg Lakehouse -60% Query Time | Ramneek Singh</title>
+<title>Iceberg Lakehouse on AWS | Ramneek Singh</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,900;1,9..144,700&family=DM+Mono:ital,wght@0,300;0,400;1,300&family=Instrument+Sans:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
@@ -627,6 +627,13 @@ footer span {
   .np-arrow { font-size: 36px; }
 }
 
+/* Phones: let the content column shrink so wide tables scroll inside it */
+@media (max-width: 680px) {
+  .cs-section { grid-template-columns: 6px minmax(0, 1fr); gap: 0 20px; }
+  .cs-section, .cs-section:has(.section-stick) { padding-left: 20px; padding-right: 20px; }
+  .cs-metric { font-size: 52px; }
+  .in-numbers .in-num-val { font-size: 30px; }
+}
 </style>
 </head>
 <body>
@@ -647,8 +654,8 @@ footer span {
   <canvas class="hero-pin" id="hero-pin" width="28" height="42" style="transform:rotate(-8deg)"></canvas>
   <canvas class="hero-stick" id="hero-stick" width="64" height="110"></canvas>
   <div class="cs-tag">Iceberg Lakehouse</div>
-  <div class="cs-metric">-60% query time</div>
-  <p class="cs-sub">Hive to Iceberg migration. S3 API costs down 90%. Zero-downtime cutover.</p>
+  <div class="cs-metric">Raw files to trusted tables</div>
+  <p class="cs-sub">My own build. A Bronze, Silver and Gold lakehouse on Apache Iceberg, with Glue, Athena and dbt.</p>
   <div class="cs-hr-wrap">
     <canvas class="cs-hr-canvas" id="hero-hr-canvas" height="8"></canvas>
   </div>
@@ -656,13 +663,13 @@ footer span {
 
 <!-- STAT STRIP -->
 <div class="cs-stat-strip">
-  <span>10TB+ data migrated</span>
+  <span>My own build, code on GitHub</span>
   <span class="sep">·</span>
-  <span>3-layer medallion</span>
+  <span>3 layers</span>
   <span class="sep">·</span>
-  <span>Zero-downtime cutover</span>
+  <span>Apache Iceberg</span>
   <span class="sep">·</span>
-  <span>2-week parallel run</span>
+  <span>Deployed with CDK</span>
 </div>
 
 <!-- SITUATION -->
@@ -672,10 +679,9 @@ footer span {
   </div>
   <div class="cs-content">
     <canvas class="section-stick think" id="stick-s1" width="82" height="160"></canvas>
-    <h2>The Situation</h2>
-    <p>A B2B SaaS company with 10TB+ of Hive-partitioned data in S3. Athena queries timing out. Schema changes required full partition rewrites and 4–6 hours of engineering time. Analysts waiting 10+ minutes for dashboards. Nightly refresh failing 15% of the time.</p>
-    <p>The root cause: Hive's file layout was generating thousands of small files per partition, killing Athena's planning time and bloating S3 API costs. There was no CDC support, so every update was a full overwrite. Every schema change broke downstream consumers.</p>
-    <p>They needed Iceberg but couldn't afford a big-bang migration with downtime. The business ran 24/7.</p>
+    <h2>The Problem</h2>
+    <p>Plain Parquet folders in S3 work well until something has to change. Updating a few rows means rewriting whole partitions, duplicates creep in, and changing a schema breaks whoever reads the data.</p>
+    <p>Iceberg handles updates and schema changes properly. I built this as a working starting point for a team that wants to move off Hive-style tables.</p>
   </div>
 </div>
 
@@ -699,12 +705,11 @@ bronze-ingestion"]
 S3 Bucket")]
     BT --> SJ["Glue PySpark
 silver-transform"]
-    SJ -->|"validate · dedup
-MERGE INTO"| ST[("Iceberg Silver
+    SJ -->|"validate · dedup"| ST[("Iceberg Silver
 S3 Bucket")]
     ST --> GJ["Glue PySpark
 gold-aggregation"]
-    GJ -->|"MERGE INTO CDC"| GT[("Iceberg Gold
+    GJ -->|"MERGE INTO"| GT[("Iceberg Gold
 S3 Bucket")]
     GT --> RS["Redshift Serverless
 + dbt models"]
@@ -715,31 +720,25 @@ direct queries"]
 
 
     <ul>
-      <li><strong>Bronze layer:</strong> Raw ingest with metadata columns (_ingested_at, _source_file), Glue job bookmarking for safe re-runs and exactly-once semantics.</li>
-      <li><strong>Silver layer:</strong> Deduplication via Spark window functions, MERGE INTO for CDC changes, null validation gates, Iceberg compaction on a schedule.</li>
-      <li><strong>Gold layer:</strong> Daily aggregation with MERGE INTO upserts, vectorized Parquet reads, dbt marts surfaced on Redshift Serverless for BI tools.</li>
-      <li><strong>Zero-downtime migration:</strong> Parallel Hive and Iceberg pipelines ran for 2 weeks. Cutover triggered automatically when row counts matched within 0.01%. No manual switchover window needed.</li>
-      <li><strong>CDK IaC:</strong> Every Glue job, S3 bucket, Glue Data Catalog database, and IAM role reproducible from scratch in under 15 minutes.</li>
+      <li><strong>Bronze layer:</strong> Loads raw files into Iceberg and stamps each row with when it arrived and which file it came from.</li>
+      <li><strong>Silver layer:</strong> Drops rows with no event ID or time, then keeps only the newest copy of each event.</li>
+      <li><strong>Gold layer:</strong> Builds daily totals by event type and merges them into the Gold table, so a re-run updates a day instead of doubling it.</li>
+      <li><strong>dbt on Redshift Serverless:</strong> A revenue model on top of Gold with 7-day and month-to-date totals.</li>
+      <li><strong>CDK:</strong> The buckets, Glue jobs, catalog databases and IAM roles are all in code.</li>
     </ul>
 
-    <pre class="pipeline-pre">S3 Raw Zone (source files)
-  └─► Glue Bronze Job (bookmark, metadata cols)
-        └─► Iceberg Bronze Table
+    <pre class="pipeline-pre">S3 raw files
+  └─► Glue Bronze job (adds arrival time and source file)
+        └─► Iceberg Bronze table
 
-Iceberg Bronze Table
-  └─► Glue Silver Job (dedup, MERGE INTO CDC)
-        └─► Iceberg Silver Table
+Iceberg Bronze table
+  └─► Glue Silver job (validate, deduplicate)
+        └─► Iceberg Silver table
 
-Iceberg Silver Table
-  └─► Glue Gold Job (daily agg, MERGE INTO)
-        ├─► Iceberg Gold Table (Athena queries)
-        └─► Redshift Serverless (dbt marts, BI)
-
-Migration (parallel, 2 weeks)
-  ├─► Old Hive pipeline (read-only after cutover)
-  └─► New Iceberg pipeline
-        └─► Row count check (0.01% tolerance)
-              └─► Auto cutover on match</pre>  </div>
+Iceberg Silver table
+  └─► Glue Gold job (daily totals, MERGE INTO)
+        ├─► Iceberg Gold table ─► Athena
+        └─► Redshift Serverless ─► dbt revenue model</pre>  </div>
 </div>
 
 <!-- RESULTS -->
@@ -749,48 +748,38 @@ Migration (parallel, 2 weeks)
   </div>
   <div class="cs-content">
     <canvas class="section-stick done" id="stick-s3" width="82" height="160"></canvas>
-    <h2>Results</h2>
+    <h2>What Each Layer Does</h2>
 
     <div class="in-numbers">
-      <div class="in-num-item"><span class="in-num-val" style="color:var(--blue)">-60%</span><span class="in-num-label">query time</span></div>
-      <div class="in-num-item"><span class="in-num-val" style="color:var(--blue)">-90%</span><span class="in-num-label">S3 API cost</span></div>
-      <div class="in-num-item"><span class="in-num-val" style="color:var(--blue)">-50%</span><span class="in-num-label">Glue cost</span></div>
+      <div class="in-num-item"><span class="in-num-val" style="color:var(--blue)">3</span><span class="in-num-label">layers</span></div>
+      <div class="in-num-item"><span class="in-num-val" style="color:var(--blue)">3</span><span class="in-num-label">Glue jobs</span></div>
+      <div class="in-num-item"><span class="in-num-val" style="color:var(--blue)">1</span><span class="in-num-label">dbt revenue model</span></div>
     </div>
 
     <div class="results-table-wrap">
       <table class="results-table">
         <thead>
           <tr>
-            <th>Metric</th>
-            <th>Before</th>
-            <th>After</th>
+            <th>Layer</th>
+            <th>What happens</th>
+            <th>Who uses it</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td class="col-metric">Athena P95 query</td>
-            <td>8–12 min</td>
-            <td class="col-after">3–4 min</td>
+            <td class="col-metric">Bronze</td>
+            <td>Raw data, as it arrived</td>
+            <td class="col-after">Debugging and re-runs</td>
           </tr>
           <tr>
-            <td class="col-metric">S3 API costs</td>
-            <td>$1,200/mo</td>
-            <td class="col-after">$120/mo</td>
+            <td class="col-metric">Silver</td>
+            <td>Cleaned, one row per event</td>
+            <td class="col-after">Engineers and analysts</td>
           </tr>
           <tr>
-            <td class="col-metric">Glue job cost</td>
-            <td>$3,800/mo</td>
-            <td class="col-after">$1,900/mo</td>
-          </tr>
-          <tr>
-            <td class="col-metric">Pipeline failures</td>
-            <td>15%</td>
-            <td class="col-after">&lt;0.5%</td>
-          </tr>
-          <tr>
-            <td class="col-metric">Schema changes</td>
-            <td>4–6 hours</td>
-            <td class="col-after">Seconds</td>
+            <td class="col-metric">Gold</td>
+            <td>Daily totals by event type</td>
+            <td class="col-after">Dashboards and dbt</td>
           </tr>
         </tbody>
       </table>
@@ -829,7 +818,7 @@ Migration (parallel, 2 weeks)
     <div class="np-left">
       <span class="np-label">Next project</span>
       <span class="np-name" style="color:#C8A97A">Airflow ETL</span>
-      <span class="np-desc">600K records/week · zero SLA misses</span>
+      <span class="np-desc">A data check before Redshift</span>
     </div>
     <span class="np-arrow" style="color:#C8A97A">→</span>
   </div>
@@ -1074,7 +1063,7 @@ window.addEventListener('load', () => {
     rc.line(cx-1, cy+r+12, cx, cy+r+18, { stroke: col, strokeWidth: 1.3, roughness: 1 });
   }
 
-  // Hero stickman, running/leaning pose (speed, -60% query time)
+  // Hero stickman, running/leaning pose
   const heroStick = document.getElementById('hero-stick');
   if (heroStick && window.rough) {
     const rc = rough.canvas(heroStick);

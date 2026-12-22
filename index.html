@@ -1253,21 +1253,21 @@ footer {
       <!-- Inline proof numbers — no separate section needed -->
       <div class="me-proof">
         <div class="me-proof-item me-proof-item--center">
-          <div class="me-proof-val" style="color:var(--rose)" data-target="33" data-prefix="$" data-suffix="K">$33K</div>
-          <div class="me-proof-unit">per year saved</div>
-          <div class="me-proof-desc">AWS cost savings</div>
+          <div class="me-proof-val" style="color:var(--rose)" data-target="50" data-prefix="$" data-suffix="K">$50K</div>
+          <div class="me-proof-unit">a year saved</div>
+          <div class="me-proof-desc">Lambda auto-scaling at Ameriprise</div>
         </div>
         <canvas class="me-proof-sep" width="20"></canvas>
         <div class="me-proof-item me-proof-item--center">
-          <div class="me-proof-val" style="color:var(--blue)" data-prefix="-" data-suffix="%" data-target="60">-60%</div>
-          <div class="me-proof-unit">faster queries</div>
-          <div class="me-proof-desc">Iceberg migration</div>
+          <div class="me-proof-val" style="color:var(--blue)" data-prefix="-" data-suffix="%" data-target="45">-45%</div>
+          <div class="me-proof-unit">average runtime</div>
+          <div class="me-proof-desc">120+ workflows moved to Glue</div>
         </div>
         <canvas class="me-proof-sep" width="20"></canvas>
         <div class="me-proof-item me-proof-item--center">
-          <div class="me-proof-val" style="color:var(--sage)">&lt;0.1%</div>
-          <div class="me-proof-unit">failure rate</div>
-          <div class="me-proof-desc">ETL uptime</div>
+          <div class="me-proof-val" style="color:var(--sage)">99.5%</div>
+          <div class="me-proof-unit">runs succeed</div>
+          <div class="me-proof-desc">200+ Airflow runs a day</div>
         </div>
       </div>
 
@@ -1310,12 +1310,12 @@ footer {
         <canvas class="card-canvas" data-card></canvas>
         <div class="card-pin pin-r1"><canvas class="card-pin-canvas" width="22" height="34" data-pin-color="rose"></canvas></div>
         <div class="card-tag">FinOps Audit</div>
-        <div class="card-val" style="color:var(--rose)">$33,200</div>
-        <div class="card-unit">annual savings</div>
+        <div class="card-val" style="color:var(--rose)">Find</div>
+        <div class="card-unit">what you overpay for</div>
         <ul class="card-bullets">
-          <li>Lambda costs down 30%</li>
-          <li>Glue costs down 22%</li>
-          <li>Nightly automated audit</li>
+          <li>Checks Lambda memory over 14 days</li>
+          <li>Flags oversized Glue workers</li>
+          <li>Runs every night</li>
         </ul>
         <div class="card-cta" style="color:var(--rose)">View case study →</div>
         <div class="card-repo-link">
@@ -1330,12 +1330,12 @@ footer {
         <canvas class="card-canvas" data-card></canvas>
         <div class="card-pin pin-r2"><canvas class="card-pin-canvas" width="22" height="34" data-pin-color="blue"></canvas></div>
         <div class="card-tag">Iceberg Lakehouse</div>
-        <div class="card-val" style="color:var(--blue)">-60%</div>
-        <div class="card-unit">Athena query time</div>
+        <div class="card-val" style="color:var(--blue)">3 layers</div>
+        <div class="card-unit">Bronze, Silver and Gold</div>
         <ul class="card-bullets">
-          <li>Hive to Iceberg migration</li>
-          <li>S3 API costs down 90%</li>
-          <li>Zero-downtime cutover</li>
+          <li>Built on Apache Iceberg</li>
+          <li>Cleaned and deduplicated with Glue</li>
+          <li>Queried from Athena and dbt</li>
         </ul>
         <div class="card-cta" style="color:var(--blue)">View case study →</div>
         <div class="card-repo-link">
@@ -1350,12 +1350,12 @@ footer {
         <canvas class="card-canvas" data-card></canvas>
         <div class="card-pin pin-r3"><canvas class="card-pin-canvas" width="22" height="34" data-pin-color="amber"></canvas></div>
         <div class="card-tag">Airflow ETL</div>
-        <div class="card-val" style="color:var(--amber)">600K</div>
-        <div class="card-unit">records per week</div>
+        <div class="card-val" style="color:var(--amber)">Bad data</div>
+        <div class="card-unit">stops before Redshift</div>
         <ul class="card-bullets">
-          <li>Less than 0.1% failure rate</li>
-          <li>SLA misses gone</li>
-          <li>One-click replay</li>
+          <li>4 checks before every load</li>
+          <li>Failed tasks retry up to 3 times</li>
+          <li>CloudWatch dashboard and alarms</li>
         </ul>
         <div class="card-cta" style="color:var(--amber)">View case study →</div>
         <div class="card-repo-link">
