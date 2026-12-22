@@ -1369,19 +1369,18 @@ footer {
       <div class="card" style="position:relative">
         <canvas class="card-canvas" data-card data-rough-color="lav"></canvas>
         <div class="card-pin pin-r4"><canvas class="card-pin-canvas" width="22" height="34" data-pin-color="lav"></canvas></div>
-        <div class="badge-pill">Claude 3.5 Sonnet</div>
+        <div class="badge-pill">Claude on Bedrock</div>
         <div class="card-tag">Bedrock FinOps Analyst</div>
         <div class="card-val" style="color:var(--lav)">Nightly</div>
-        <div class="card-unit">AI cost report</div>
+        <div class="card-unit">AI cost summary, prototype</div>
         <ul class="card-bullets">
-          <li>Reads Cost Explorer + right-sizing from S3</li>
-          <li>Calls Claude 3.5 Sonnet via Bedrock</li>
-          <li>Plain-English exec summary at 8am</li>
-          <li>3–4 analyst hrs/week → zero</li>
+          <li>Add-on to the FinOps Audit</li>
+          <li>Claude writes up your AWS costs</li>
+          <li>Saved to S3 every night</li>
         </ul>
         <div class="card-cta" style="color:var(--lav)">View project →</div>
         <div class="card-repo-link">
-          <a href="https://github.com/RkSinghDeo/aws-bedrock-data-agent" target="_blank" rel="noopener" class="repo-link" onclick="event.stopPropagation()">⌥ github / aws-bedrock-data-agent</a>
+          <a href="https://github.com/RkSinghDeo/aws-cost-optimizer" target="_blank" rel="noopener" class="repo-link" onclick="event.stopPropagation()">⌥ github / aws-cost-optimizer</a>
         </div>
       </div>
     </div>
@@ -1393,13 +1392,12 @@ footer {
         <div class="card-pin pin-r5"><canvas class="card-pin-canvas" width="22" height="34" data-pin-color="sage"></canvas></div>
         <div class="badge-pill">NL2SQL + Athena</div>
         <div class="card-tag">Bedrock Data Agent</div>
-        <div class="card-val" style="color:var(--sage)">Ask it</div>
-        <div class="card-unit">anything in plain English</div>
+        <div class="card-val" style="color:var(--sage)">Ask</div>
+        <div class="card-unit">your tables in plain English</div>
         <ul class="card-bullets">
-          <li>Bedrock Agent over Iceberg Gold layer</li>
-          <li>Athena: run / list / describe</li>
-          <li>Blocks PII and all write ops</li>
-          <li>No BI tool needed</li>
+          <li>Turns a question into SQL on Athena</li>
+          <li>Can read, never write</li>
+          <li>Refuses restricted tables</li>
         </ul>
         <div class="card-cta" style="color:var(--sage)">View project →</div>
         <div class="card-repo-link">
@@ -1414,12 +1412,12 @@ footer {
         <canvas class="card-canvas" data-card></canvas>
         <div class="card-pin pin-r6"><canvas class="card-pin-canvas" width="22" height="34" data-pin-color="teal"></canvas></div>
         <div class="card-tag">Realtime ETL Pipeline</div>
-        <div class="card-val" style="color:var(--teal)">&lt;30s</div>
-        <div class="card-unit">end-to-end latency</div>
+        <div class="card-val" style="color:var(--teal)">Kinesis</div>
+        <div class="card-unit">to Iceberg, in progress</div>
         <ul class="card-bullets">
-          <li>50K events/min via Kinesis</li>
-          <li>Glue Streaming → Iceberg CDC</li>
-          <li>Fraud signals: 4h → 30s</li>
+          <li>Checks events as they arrive</li>
+          <li>Lambda sets bad records aside</li>
+          <li>Alarms when it falls behind</li>
         </ul>
         <div class="card-cta" style="color:var(--teal)">View case study →</div>
         <div class="card-repo-link">
