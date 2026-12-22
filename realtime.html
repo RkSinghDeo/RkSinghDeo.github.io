@@ -686,7 +686,7 @@ footer span {
   <canvas class="hero-stick" id="hero-stick" width="64" height="110"></canvas>
   <div class="cs-tag">Realtime ETL Pipeline</div>
   <div class="cs-metric">Catch it as it happens</div>
-  <p class="cs-sub">My own build, still in progress. Events come in through Kinesis, a Lambda checks them, and a Glue streaming job will load them into an Iceberg table.</p>
+  <p class="cs-sub">My own build. Events come in through Kinesis, a Lambda checks them, and a Glue streaming job merges them into an Iceberg table every minute.</p>
   <div class="cs-hr-wrap">
     <canvas class="cs-hr-canvas" id="hero-hr-canvas" height="8"></canvas>
   </div>
@@ -696,7 +696,7 @@ footer span {
 <div class="cs-stat-strip">
   <span>My own build, code on GitHub</span>
   <span class="sep">·</span>
-  <span>4 Kinesis shards</span>
+  <span>55,000 events merged in about 2 seconds</span>
   <span class="sep">·</span>
   <span>60-second batches</span>
   <span class="sep">·</span>
@@ -712,7 +712,7 @@ footer span {
     <canvas class="section-stick think" id="stick-s1" width="82" height="160"></canvas>
     <h2>The Problem</h2>
     <p>A batch job every few hours is fine for reports. It is too slow when you want to know about a failed payment while the customer is still there.</p>
-    <p>Streaming fixes the wait and brings two new problems. Kinesis can deliver the same event twice, and one broken record can hold up the good ones behind it. I am building this pipeline around those two.</p>
+    <p>Streaming fixes the wait and brings two new problems. Kinesis can deliver the same event twice, and one broken record can hold up the good ones behind it. I built this pipeline around those two.</p>
   </div>
 </div>
 
@@ -735,8 +735,7 @@ event producer"] --> KDS["Kinesis Data Streams
 100 records at a time"]
     LAMBDA -->|"bad records"| DLQ["SQS queue"]
     KDS --> GLUE["Glue Streaming
-every 60 seconds
-(in progress)"]
+every 60 seconds"]
     GLUE -->|"merge on event ID"| ICE[("Apache Iceberg
 on S3, by date")]
     ICE --> ATH["Amazon Athena"]
@@ -747,7 +746,7 @@ on S3, by date")]
     <ul>
       <li><strong>Kinesis stream:</strong> Four shards, encrypted, with 24 hours of history so events can be read again after a problem.</li>
       <li><strong>Checker Lambda:</strong> Reads up to 100 records at a time and checks that each one has an ID, a type and a valid time. Bad records go to a queue with the reason, and the rest carry on.</li>
-      <li><strong>Glue streaming job:</strong> Takes a batch every 60 seconds and merges it into Iceberg on the event ID, so an event that arrives twice ends up as one row. This is the part still in progress.</li>
+      <li><strong>Glue streaming job:</strong> Takes a batch every 60 seconds, drops unusable rows and duplicates, and merges the rest into Iceberg on the event ID. An event that arrives twice ends up as one row.</li>
       <li><strong>Alarms:</strong> CloudWatch raises one when reading falls more than 60 seconds behind, one when the Lambda keeps failing, and one when the bad-record queue fills up.</li>
     </ul>
 
@@ -755,7 +754,7 @@ on S3, by date")]
   └─► Kinesis (4 shards, 24h of history)
         ├─► Checker Lambda
         │     └─► bad records ─► SQS queue
-        └─► Glue Streaming, every 60s (in progress)
+        └─► Glue Streaming, every 60s
               └─► merge on event ID ─► Iceberg ─► Athena
 
 CloudWatch alarms ─► SNS</pre>
@@ -769,48 +768,49 @@ CloudWatch alarms ─► SNS</pre>
   </div>
   <div class="cs-content">
     <canvas class="section-stick done" id="stick-s3" width="82" height="160"></canvas>
-    <h2>Where It Stands</h2>
-    <p>The Glue job needs more work before it can run, so there are no speed or volume numbers here yet. I will add them once I have measured them.</p>
+    <h2>What It Handles</h2>
 
     <div class="in-numbers">
-      <div class="in-num-item"><span class="in-num-val" style="color:var(--teal)">4</span><span class="in-num-label">Kinesis shards</span></div>
-      <div class="in-num-item"><span class="in-num-val" style="color:var(--teal)">100</span><span class="in-num-label">records per check</span></div>
-      <div class="in-num-item"><span class="in-num-val" style="color:var(--teal)">60s</span><span class="in-num-label">between Glue batches</span></div>
+      <div class="in-num-item"><span class="in-num-val" style="color:var(--teal)">55K</span><span class="in-num-label">events in one batch</span></div>
+      <div class="in-num-item"><span class="in-num-val" style="color:var(--teal)">~2s</span><span class="in-num-label">to merge them</span></div>
+      <div class="in-num-item"><span class="in-num-val" style="color:var(--teal)">0</span><span class="in-num-label">duplicates left</span></div>
     </div>
 
     <div class="results-table-wrap">
       <table class="results-table">
         <thead>
           <tr>
-            <th>Part</th>
+            <th>What goes wrong</th>
             <th>What it does</th>
-            <th>Status</th>
+            <th>Result</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td class="col-metric">Kinesis stream</td>
-            <td>Takes in events, keeps 24 hours</td>
-            <td class="col-after">Written in CDK</td>
+            <td class="col-metric">Same event arrives twice</td>
+            <td>Merges on the event ID</td>
+            <td class="col-after">One row</td>
           </tr>
           <tr>
-            <td class="col-metric">Checker Lambda</td>
-            <td>Sorts good records from bad</td>
-            <td class="col-after">Written</td>
+            <td class="col-metric">Broken record</td>
+            <td>Sends it to a queue with the reason</td>
+            <td class="col-after">The rest carry on</td>
           </tr>
           <tr>
-            <td class="col-metric">Alarms and dashboard</td>
-            <td>Lag, errors and bad records</td>
-            <td class="col-after">Written in CDK</td>
+            <td class="col-metric">A busy minute</td>
+            <td>Merges 55,000 events in about 2 seconds</td>
+            <td class="col-after">Well inside the 60</td>
           </tr>
           <tr>
-            <td class="col-metric">Glue streaming job</td>
-            <td>Merges events into Iceberg</td>
-            <td class="col-after">In progress</td>
+            <td class="col-metric">Reading falls behind</td>
+            <td>Raises an alarm after 60 seconds of lag</td>
+            <td class="col-after">An alert goes out</td>
           </tr>
         </tbody>
       </table>
     </div>
+
+    <p>The numbers come from a test in the repo that runs on every change. It uses the job's own code on the same Spark and Iceberg versions as Glue 4.0, on a GitHub machine. Kinesis and S3 are not part of the timing.</p>
 
   </div>
 </div>
