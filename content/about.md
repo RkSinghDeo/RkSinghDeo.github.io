@@ -1,39 +1,35 @@
 ---
 title: "About"
-description: "AWS Data Engineer with 5+ years shipping production data infrastructure."
+description: "AWS data engineer working on Glue, Redshift, Lambda and Airflow since 2023."
 ---
 
 ## Who I am
 
-I'm Ramneek Singh — an AWS Data Engineer who builds serverless data pipelines, lakehouse architectures, and cost-optimized ETL systems.
+I'm Ramneek Singh, an AWS data engineer. I've been building and migrating data pipelines on AWS since 2023, as a data engineer at Ameriprise Financial and as a contractor for US AWS partner firms.
 
-For the past 5 years I've shipped production AWS data infrastructure for companies ranging from early-stage SaaS to Fortune 500 enterprises. The work that matters most to me: taking a data team from "our pipelines keep breaking" to "we can ship new features because the platform just works."
+I usually get pulled in when a platform costs too much, or when an old Informatica estate has to move to AWS.
 
-## What I'm good at
+## Some results from that work
 
-- **Serverless-first architecture** — Lambda, Glue, Step Functions, SQS, EventBridge. I've replaced dozens of always-on servers with event-driven pipelines that cost pennies at idle and scale automatically.
-- **Apache Iceberg at scale** — migration from Hive-partitioned tables, MERGE INTO CDC, schema evolution, partition pruning optimization, Glue Data Catalog as Iceberg REST catalog.
-- **AWS cost engineering** — I've delivered FinOps audits that found $33K+/year in waste. Lambda Power Tuning, Glue auto-scaling, S3 Intelligent Tiering, Athena workgroup cost controls.
-- **CDK v2 in Python** — every project I deliver includes reproducible IaC. Your infrastructure is version-controlled, testable, and deployable by your team without me.
-- **Data quality that actually ships** — Great Expectations, custom CloudWatch metrics, dbt tests. Quality gates that block bad data before it reaches your analysts, not after.
+- A Lambda auto-scaling framework that saves about $50,000 a year
+- 120+ Informatica workflows moved to Glue and PySpark, with runtime down 45% and compute cost down 35%
+- 200+ daily Airflow runs kept at 99.5% success
+- Dashboard queries 60% faster on a 2 TB+ Redshift warehouse
+- IAM cleaned up across 14 AWS accounts, with audit findings down 70%
 
-## Tech stack I use daily
+## What I work with
 
-**Compute:** AWS Lambda · AWS Glue 4.0 (PySpark) · Amazon MWAA (Airflow) · AWS Step Functions  
-**Storage:** Amazon S3 · Apache Iceberg · Amazon DynamoDB · Amazon Redshift Serverless  
-**Orchestration:** Amazon EventBridge · Amazon SQS · Amazon Kinesis  
-**Analytics:** Amazon Athena · dbt · Apache Spark  
-**AI/ML:** Amazon Bedrock (Claude 3.5 Sonnet · Titan Embeddings) · OpenSearch Serverless  
-**IaC & CI/CD:** AWS CDK v2 · GitHub Actions · Python 3.12 · Poetry · ruff · pytest + moto  
+**Processing:** AWS Glue, PySpark, Airflow, Step Functions, EventBridge, Lambda, Kinesis  
+**Storage:** Redshift, S3, Athena, Iceberg, Parquet  
+**Modeling and quality:** dbt, schema validation, data quality checks  
+**Infrastructure:** Python, SQL, CDK, CloudFormation, Terraform, IAM, GitHub Actions  
 
-## Open source work
+## My own projects
 
-All the patterns I use in production are available as open-source CDK projects on GitHub — real code, not boilerplate.
-
-→ [github.com/RkSinghDeo](https://github.com/RkSinghDeo)
+The projects on this site are my own builds, not client work. The code is on [GitHub](https://github.com/RkSinghDeo), and I'm happy to walk you through any of it.
 
 ## Let's work together
 
-I take on 2–3 client engagements at a time to keep quality high. If your timeline is urgent, say so and I'll tell you honestly whether I can fit you in.
+I'm in India, with full overlap with UK and EU hours and 6 hours with US East.
 
-→ [Get in touch](/contact/)
+[Get in touch](/contact/)

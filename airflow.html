@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Airflow ETL 0 SLA Misses | Ramneek Singh</title>
+<title>Airflow ETL Pipeline with Data Checks | Ramneek Singh</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,900;1,9..144,700&family=DM+Mono:ital,wght@0,300;0,400;1,300&family=Instrument+Sans:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
@@ -627,6 +627,13 @@ footer span {
   .np-arrow { font-size: 36px; }
 }
 
+/* Phones: let the content column shrink so wide tables scroll inside it */
+@media (max-width: 680px) {
+  .cs-section { grid-template-columns: 6px minmax(0, 1fr); gap: 0 20px; }
+  .cs-section, .cs-section:has(.section-stick) { padding-left: 20px; padding-right: 20px; }
+  .cs-metric { font-size: 52px; }
+  .in-numbers .in-num-val { font-size: 30px; }
+}
 </style>
 </head>
 <body>
@@ -647,8 +654,8 @@ footer span {
   <canvas class="hero-pin" id="hero-pin" width="28" height="42" style="transform:rotate(11deg)"></canvas>
   <canvas class="hero-stick" id="hero-stick" width="64" height="110"></canvas>
   <div class="cs-tag">Airflow ETL</div>
-  <div class="cs-metric">0 SLA misses</div>
-  <p class="cs-sub">600K records per week. Less than 0.1% failure. Analysts stopped asking for refreshes.</p>
+  <div class="cs-metric">Bad data stops here</div>
+  <p class="cs-sub">My own build. S3 to Glue to Redshift on Airflow, with a check in the middle that blocks bad loads.</p>
   <div class="cs-hr-wrap">
     <canvas class="cs-hr-canvas" id="hero-hr-canvas" height="8"></canvas>
   </div>
@@ -656,13 +663,13 @@ footer span {
 
 <!-- STAT STRIP -->
 <div class="cs-stat-strip">
-  <span>600K+ weekly records</span>
+  <span>My own build, code on GitHub</span>
   <span class="sep">·</span>
-  <span>3 retry attempts</span>
+  <span>4 data checks</span>
   <span class="sep">·</span>
-  <span>SqsSensor reschedule mode</span>
+  <span>3 retries with backoff</span>
   <span class="sep">·</span>
-  <span>Custom CloudWatch metrics</span>
+  <span>Deployed with CDK</span>
 </div>
 
 <!-- SITUATION -->
@@ -672,10 +679,9 @@ footer span {
   </div>
   <div class="cs-content">
     <canvas class="section-stick think" id="stick-s1" width="82" height="160"></canvas>
-    <h2>The Situation</h2>
-    <p>An e-commerce company with a cron-triggered Lambda chain tied together by SNS. Silent failures. No retry logic. Engineers found out a pipeline had failed when analysts showed up at 9am asking why the dashboard hadn't updated.</p>
-    <p>Three to four SLA misses per month. On-call engineers spending Sunday mornings replaying jobs by hand pulling logs, figuring out where it broke, manually triggering re-runs, and praying it didn't miss the next window. 600K records per week moving through a system with no observability.</p>
-    <p>They needed real orchestration. Not another Lambda chain with better error handling actual DAG-based orchestration with sensors, retries, alerting, and one-click replay.</p>
+    <h2>The Problem</h2>
+    <p>Pipelines held together with cron and chained Lambdas tend to fail quietly. Nobody notices until a dashboard is wrong, and by then the bad rows are already in the warehouse.</p>
+    <p>I wanted a small, complete example of doing it properly: wait for the data, clean it, check it, and only then load it.</p>
   </div>
 </div>
 
@@ -696,48 +702,38 @@ graph LR
 SqsSensor"]
     MWAA --> GLUE["Glue PySpark
 Transform"]
-    GLUE -->|"Silver Iceberg"| VALID["Lambda
+    GLUE -->|"Silver Parquet"| VALID["Lambda
 Validator"]
     VALID -->|"pass"| RS["Redshift
 COPY"]
-    VALID -->|"fail"| ALERT["Slack Alert
-+ halt"]
+    VALID -->|"fail"| ALERT["Stop
+nothing loaded"]
     RS --> CW["CloudWatch
-+ Alerts"]
+metrics"]
     </div>
 
 
     <ul>
-      <li><strong>SqsSensor in reschedule mode:</strong> Waits for source files to land in S3 (via SQS notification). No idle Lambda cost. Triggers only when data is actually there.</li>
-      <li><strong>GlueJobOperator:</strong> PySpark transform with job bookmarking. Idempotent by design safe to replay without producing duplicates.</li>
-      <li><strong>Lambda data validator:</strong> Record count check + null rate must be below 1%. Publishes a CloudWatch custom metric (ETLPipeline/DataQuality). Pipeline halts and alerts if validation fails.</li>
-      <li><strong>RedshiftSQLOperator:</strong> COPY from validated Silver S3 prefix into Redshift Serverless. Only runs if validation passes.</li>
-      <li><strong>Slack notifications:</strong> On success and failure with record count, duration, and DPU consumed. On-call engineers see the result on their phone before they open their laptop.</li>
-      <li><strong>CloudWatch dashboard:</strong> Record counts, job duration, DPU utilization, and data quality score in one view. No more guessing.</li>
+      <li><strong>Waiting for files:</strong> S3 puts a message on an SQS queue when a file lands. The Airflow sensor checks the queue and frees its worker slot while it waits.</li>
+      <li><strong>Glue transform:</strong> A PySpark job drops rows with missing key fields, fixes types and writes clean Parquet. Each run reads only that day's files.</li>
+      <li><strong>Data check:</strong> A Lambda opens the latest file and makes sure it has rows, the key columns are there and filled in, and amounts are not negative.</li>
+      <li><strong>Redshift load:</strong> A COPY into Redshift Serverless that only runs if the check passed.</li>
+      <li><strong>Retries and alarms:</strong> Failed tasks retry up to 3 times with a growing delay. CloudWatch alarms fire when the checker keeps erroring or the queue backs up.</li>
     </ul>
 
-    <pre class="pipeline-pre">SQS (S3 event notification)
-  └─► MWAA DAG triggered (SqsSensor)
-        │
-        ├─► GlueJobOperator (PySpark transform)
-        │     └─► Iceberg Silver Table (S3)
-        │
-        ├─► Lambda Validator
-        │     ├─► Record count check
-        │     ├─► Null rate &lt; 1% check
-        │     └─► CloudWatch metric: DataQuality
-        │
-        ├─► [HALT if validation fails → Slack alert]
-        │
-        ├─► RedshiftSQLOperator
-        │     └─► COPY from Silver S3 prefix
-        │
-        └─► Slack: success + record count + duration
+    <pre class="pipeline-pre">S3 (new file)
+  └─► SQS message
+        └─► Airflow DAG (daily)
+              ├─► Glue PySpark transform
+              │     └─► clean Parquet in S3
+              ├─► Lambda data check
+              │     ├─► pass ─► Redshift COPY
+              │     └─► fail ─► stop, nothing loaded
+              └─► CloudWatch metric: records loaded
 
-CloudWatch Dashboard (always-on)
-  ├─► Record counts per run
-  ├─► Job duration + DPU
-  └─► Data quality score trend</pre>  </div>
+CloudWatch
+  ├─► Dashboard: Glue duration, checker errors, queue depth
+  └─► Alarms: checker errors, queue backlog</pre>  </div>
 </div>
 
 <!-- RESULTS -->
@@ -747,48 +743,43 @@ CloudWatch Dashboard (always-on)
   </div>
   <div class="cs-content">
     <canvas class="section-stick done" id="stick-s3" width="82" height="160"></canvas>
-    <h2>Results</h2>
+    <h2>What Gets Checked</h2>
 
     <div class="in-numbers">
-      <div class="in-num-item"><span class="in-num-val" style="color:var(--amber)">0</span><span class="in-num-label">SLA misses</span></div>
-      <div class="in-num-item"><span class="in-num-val" style="color:var(--amber)">&lt;5min</span><span class="in-num-label">failure detection</span></div>
-      <div class="in-num-item"><span class="in-num-val" style="color:var(--amber)">0</span><span class="in-num-label">Sunday incidents</span></div>
+      <div class="in-num-item"><span class="in-num-val" style="color:var(--amber)">4</span><span class="in-num-label">data checks</span></div>
+      <div class="in-num-item"><span class="in-num-val" style="color:var(--amber)">3</span><span class="in-num-label">retries per task</span></div>
+      <div class="in-num-item"><span class="in-num-val" style="color:var(--amber)">2</span><span class="in-num-label">CloudWatch alarms</span></div>
     </div>
 
     <div class="results-table-wrap">
       <table class="results-table">
         <thead>
           <tr>
-            <th>Metric</th>
-            <th>Before</th>
-            <th>After</th>
+            <th>Check</th>
+            <th>Looks at</th>
+            <th>If it fails</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td class="col-metric">Monthly SLA misses</td>
-            <td>3–4</td>
-            <td class="col-after" style="font-weight:700;font-size:17px">0</td>
+            <td class="col-metric">File is there</td>
+            <td>Clean output from Glue</td>
+            <td class="col-after">Nothing loads</td>
           </tr>
           <tr>
-            <td class="col-metric">Time to detect failure</td>
-            <td>9 hours</td>
-            <td class="col-after">&lt;5 minutes</td>
+            <td class="col-metric">Not empty</td>
+            <td>Row count above zero</td>
+            <td class="col-after">Nothing loads</td>
           </tr>
           <tr>
-            <td class="col-metric">Manual replay effort</td>
-            <td>2–3 hours</td>
-            <td class="col-after">One click</td>
+            <td class="col-metric">Key columns</td>
+            <td>Present, with no missing values</td>
+            <td class="col-after">Nothing loads</td>
           </tr>
           <tr>
-            <td class="col-metric">Pipeline failure rate</td>
-            <td>15%</td>
-            <td class="col-after">&lt;0.1%</td>
-          </tr>
-          <tr>
-            <td class="col-metric">On-call incidents</td>
-            <td>4/month</td>
-            <td class="col-after">0</td>
+            <td class="col-metric">Amounts</td>
+            <td>No negative values</td>
+            <td class="col-after">Nothing loads</td>
           </tr>
         </tbody>
       </table>
@@ -827,7 +818,7 @@ CloudWatch Dashboard (always-on)
     <div class="np-left">
       <span class="np-label">Next project</span>
       <span class="np-name" style="color:#AFA0D2">Bedrock FinOps</span>
-      <span class="np-desc">$0.05/report · automated nightly</span>
+      <span class="np-desc">A nightly cost summary in plain English</span>
     </div>
     <span class="np-arrow" style="color:#AFA0D2">→</span>
   </div>
@@ -1072,7 +1063,7 @@ window.addEventListener('load', () => {
     rc.line(cx-1, cy+r+12, cx, cy+r+18, { stroke: col, strokeWidth: 1.3, roughness: 1 });
   }
 
-  // Hero stickman, relaxed/calm pose (0 SLA misses, standing confident)
+  // Hero stickman, relaxed/calm pose
   const heroStick = document.getElementById('hero-stick');
   if (heroStick && window.rough) {
     const rc = rough.canvas(heroStick);

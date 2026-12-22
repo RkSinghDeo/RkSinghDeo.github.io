@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FinOps Audit $33,200/yr Saved | Ramneek Singh</title>
+<title>FinOps Audit for Lambda and Glue | Ramneek Singh</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,900;1,9..144,700&family=DM+Mono:ital,wght@0,300;0,400;1,300&family=Instrument+Sans:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
@@ -663,6 +663,13 @@ footer span {
   .np-arrow { font-size: 36px; }
 }
 
+/* Phones: let the content column shrink so wide tables scroll inside it */
+@media (max-width: 680px) {
+  .cs-section { grid-template-columns: 6px minmax(0, 1fr); gap: 0 20px; }
+  .cs-section, .cs-section:has(.section-stick) { padding-left: 20px; padding-right: 20px; }
+  .cs-metric { font-size: 52px; }
+  .in-numbers .in-num-val { font-size: 30px; }
+}
 </style>
 </head>
 <body>
@@ -684,8 +691,8 @@ footer span {
   <canvas class="hero-pin" id="hero-pin" width="28" height="42"></canvas>
   <canvas class="hero-stick" id="hero-stick" width="64" height="110"></canvas>
   <div class="cs-tag">FinOps Audit</div>
-  <div class="cs-metric">$33,200/yr saved</div>
-  <p class="cs-sub">Lambda costs down 30%. Glue costs down 22%. Automated forever.</p>
+  <div class="cs-metric">Find what you overpay for</div>
+  <p class="cs-sub">My own build. A nightly audit that lists the Lambda functions and Glue jobs set up bigger than they need to be.</p>
   <div class="cs-hr-wrap">
     <canvas class="cs-hr-canvas" id="hero-hr-canvas" height="8"></canvas>
   </div>
@@ -693,13 +700,13 @@ footer span {
 
 <!-- STAT STRIP -->
 <div class="cs-stat-strip">
-  <span>200+ Lambda functions audited</span>
+  <span>My own build, code on GitHub</span>
   <span class="sep">·</span>
-  <span>40 Glue jobs reviewed</span>
+  <span>14-day lookback</span>
   <span class="sep">·</span>
-  <span>14-day CloudWatch lookback</span>
+  <span>Runs every night</span>
   <span class="sep">·</span>
-  <span>Nightly automated runs</span>
+  <span>Deployed with CDK</span>
 </div>
 
 <!-- SITUATION -->
@@ -709,10 +716,9 @@ footer span {
   </div>
   <div class="cs-content">
     <canvas class="section-stick think" id="stick-s1" width="82" height="160"></canvas>
-    <h2>The Situation</h2>
-    <p>A Fortune 500 wealth-management firm (one of several clients ranging from early-stage startups to enterprise) with 200+ Lambda functions all provisioned for peak load and never revisited. 40+ Glue jobs running on fixed DPU allocations that hadn't been tuned since launch. Monthly AWS bill hovering around <strong>$96,000</strong>.</p>
-    <p>Finance was asking hard questions. Engineering said "we don't know what's driving it." No one had a dashboard. No one had ever run a right-sizing analysis. Cost Explorer showed the categories but not where to cut.</p>
-    <p>They needed someone to audit first, then build a system that would catch it automatically going forward.</p>
+    <h2>The Problem</h2>
+    <p>Lambda memory and Glue workers usually get set once, for the worst case, and nobody goes back to check. Cost Explorer shows which service is expensive. It does not tell you which function or job to change.</p>
+    <p>I built this to answer that question: a list you can act on, refreshed every night, with a rough saving next to each Lambda change.</p>
   </div>
 </div>
 
@@ -743,38 +749,36 @@ Report Bucket")]
 finops workgroup"]
     ATH --> DASH["Streamlit
 Dashboard"]
-    RS --> SFN["Step Functions
-Lambda Power Tuner"]
-    SFN -->|"128→3008 MB"| TARGET["Target Lambda
-functions"]
-    SFN -->|cost+speed| RS
+    S3 --> BR["Bedrock
+plain-English summary"]
+    SFN["Step Functions
+Lambda Power Tuner
+(on demand)"] -->|"128→3008 MB"| TARGET["One Lambda
+function"]
     </div>
 
 
     <ul>
-      <li><strong>Right-sizing audit Lambda:</strong> Pulls 14-day CloudWatch P99 memory metrics for every function. Flags anything using less than 40% of its provisioned memory. Estimates savings, writes nightly S3 report.</li>
-      <li><strong>Lambda Power Tuning via Step Functions:</strong> Runs 7 memory configs (128MB to 3008MB) against each flagged function. Finds the optimal cost-per-invocation point, not just the fastest.</li>
-      <li><strong>Glue DPU audit:</strong> Reads GetJobRuns history for 30 days. Flags jobs where auto-scaling would reduce DPU cost. Generates Glue config patches ready to apply.</li>
-      <li><strong>Athena + Streamlit dashboard:</strong> Self-service cost queries updated nightly. Engineers can explore by service, function name, or job tag without touching Cost Explorer.</li>
-      <li><strong>Bedrock FinOps Analyst:</strong> Claude 3.5 Sonnet reads nightly reports via Amazon Bedrock. Emails a plain-English exec summary with top 5 actions by savings potential. Runs at 03:00 UTC.</li>
+      <li><strong>Lambda right-sizing:</strong> Compares the most memory each function used over 14 days with what it is set to. Anything under 40% goes on the list, with a suggested size and an estimated monthly saving.</li>
+      <li><strong>Glue check:</strong> Flags jobs running more than two G.2X workers, so you can see whether the cheaper G.1X would do.</li>
+      <li><strong>Lambda Power Tuning:</strong> Pick a function and Step Functions runs it at 7 memory sizes, from 128 MB to 3008 MB. It reports the cheapest size and the fastest one.</li>
+      <li><strong>Dashboard:</strong> A Streamlit page on top of Athena with the daily cost trend and the top 10 services.</li>
+      <li><strong>Plain-English summary:</strong> An hour after the audit, Claude on Bedrock turns the cost data and findings into a short summary and saves it to S3.</li>
     </ul>
 
     <pre class="pipeline-pre">EventBridge (nightly 02:00 UTC)
-  └─► Audit Lambda
-        ├─► CloudWatch Metrics API (14d P99 memory)
-        ├─► Glue GetJobRuns API (30d history)
-        └─► S3 report bucket
+  ├─► Cost Explorer export Lambda ─► S3 ─► Athena ─► Streamlit
+  ├─► Right-sizing Lambda (14 days of memory use) ─► S3
+  └─► Glue check Lambda ─► S3
 
 EventBridge (03:00 UTC)
-  └─► Bedrock Analyst Lambda
-        ├─► S3 (reads nightly report)
-        ├─► Bedrock Claude 3.5 Sonnet
-        └─► SES (exec summary email)
+  └─► Bedrock summary Lambda
+        ├─► reads the latest reports from S3
+        └─► writes the summary back to S3
 
-On-demand / weekly
+On demand
   └─► Step Functions: Lambda Power Tuner
-        ├─► 7 x memory configs
-        └─► S3 (optimal config JSON)</pre>  </div>
+        └─► one function, 7 memory sizes</pre>  </div>
 </div>
 
 <!-- RESULTS -->
@@ -784,48 +788,43 @@ On-demand / weekly
   </div>
   <div class="cs-content">
     <canvas class="section-stick done" id="stick-s3" width="82" height="160"></canvas>
-    <h2>Results</h2>
+    <h2>What It Tells You</h2>
 
     <div class="in-numbers">
-      <div class="in-num-item"><span class="in-num-val" style="color:var(--rose)">$33K</span><span class="in-num-label">annual savings</span></div>
-      <div class="in-num-item"><span class="in-num-val" style="color:var(--rose)">30%</span><span class="in-num-label">Lambda cost reduction</span></div>
-      <div class="in-num-item"><span class="in-num-val" style="color:var(--rose)">22%</span><span class="in-num-label">Glue cost reduction</span></div>
+      <div class="in-num-item"><span class="in-num-val" style="color:var(--rose)">14 days</span><span class="in-num-label">of usage checked</span></div>
+      <div class="in-num-item"><span class="in-num-val" style="color:var(--rose)">&lt;40%</span><span class="in-num-label">memory used gets flagged</span></div>
+      <div class="in-num-item"><span class="in-num-val" style="color:var(--rose)">7</span><span class="in-num-label">memory sizes tested</span></div>
     </div>
 
     <div class="results-table-wrap">
-      <table class="results-table" id="results-table">
+      <table class="results-table">
         <thead>
           <tr>
-            <th>Metric</th>
-            <th>Before</th>
-            <th>After</th>
+            <th>Check</th>
+            <th>Looks at</th>
+            <th>Gives you</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td class="col-metric">Monthly Lambda</td>
-            <td>$41,000</td>
-            <td class="col-after">$28,700</td>
+            <td class="col-metric">Lambda memory</td>
+            <td>Most memory used in 14 days</td>
+            <td class="col-after">A smaller size and estimated saving</td>
           </tr>
           <tr>
-            <td class="col-metric">Monthly Glue</td>
-            <td>$38,000</td>
-            <td class="col-after">$29,640</td>
+            <td class="col-metric">Glue workers</td>
+            <td>Worker type and count</td>
+            <td class="col-after">Jobs worth trying on G.1X</td>
           </tr>
           <tr>
-            <td class="col-metric">Monthly Total</td>
-            <td>$96,000</td>
-            <td class="col-after">$67,000</td>
+            <td class="col-metric">Power tuning</td>
+            <td>One function at 7 sizes</td>
+            <td class="col-after">The cheapest and the fastest size</td>
           </tr>
           <tr>
-            <td class="col-metric">Annual Savings</td>
-            <td></td>
-            <td class="col-after" style="font-weight:700;font-size:17px">$33,200</td>
-          </tr>
-          <tr>
-            <td class="col-metric">Time to find waste</td>
-            <td>Manual quarterly</td>
-            <td class="col-after">Automated nightly</td>
+            <td class="col-metric">Daily cost</td>
+            <td>Last 30 days by service</td>
+            <td class="col-after">Trend and top 10 services</td>
           </tr>
         </tbody>
       </table>
@@ -867,7 +866,7 @@ On-demand / weekly
     <div class="np-left">
       <span class="np-label">Next project</span>
       <span class="np-name" style="color:#9BB9D7">Iceberg Lakehouse</span>
-      <span class="np-desc">-60% query time · data at scale</span>
+      <span class="np-desc">Bronze, Silver and Gold on Iceberg</span>
     </div>
     <span class="np-arrow" style="color:#9BB9D7">→</span>
   </div>
@@ -1117,7 +1116,7 @@ window.addEventListener('load', () => {
     rc.line(cx-1, cy+r+12, cx, cy+r+18, { stroke: accent, strokeWidth: 1.3, roughness: 1 });
   }
 
-  // Hero stickman, victory pose (arms raised, celebrating $33K saved)
+  // Hero stickman, victory pose (arms raised)
   const heroStick = document.getElementById('hero-stick');
   if (heroStick && window.rough) {
     const rc = rough.canvas(heroStick);
