@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Realtime ETL Pipeline &lt;30s Latency | Ramneek Singh</title>
+<title>Realtime ETL Pipeline on Kinesis | Ramneek Singh</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,900;1,9..144,700&family=DM+Mono:ital,wght@0,300;0,400;1,300&family=Instrument+Sans:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
@@ -657,6 +657,13 @@ footer span {
   .np-arrow { font-size: 36px; }
 }
 
+/* Phones: let the content column shrink so wide tables scroll inside it */
+@media (max-width: 680px) {
+  .cs-section { grid-template-columns: 6px minmax(0, 1fr); gap: 0 20px; }
+  .cs-section, .cs-section:has(.section-stick) { padding-left: 20px; padding-right: 20px; }
+  .cs-metric { font-size: 52px; }
+  .in-numbers .in-num-val { font-size: 30px; }
+}
 </style>
 </head>
 <body>
@@ -678,8 +685,8 @@ footer span {
   <canvas class="hero-pin" id="hero-pin" width="28" height="42"></canvas>
   <canvas class="hero-stick" id="hero-stick" width="64" height="110"></canvas>
   <div class="cs-tag">Realtime ETL Pipeline</div>
-  <div class="cs-metric">&lt;30s latency</div>
-  <p class="cs-sub">50,000+ events per minute. Fraud signals went from 4 hours late to 30 seconds. Exactly-once semantics, zero duplicate records.</p>
+  <div class="cs-metric">Catch it as it happens</div>
+  <p class="cs-sub">My own build, still in progress. Events come in through Kinesis, a Lambda checks them, and a Glue streaming job will load them into an Iceberg table.</p>
   <div class="cs-hr-wrap">
     <canvas class="cs-hr-canvas" id="hero-hr-canvas" height="8"></canvas>
   </div>
@@ -687,13 +694,13 @@ footer span {
 
 <!-- STAT STRIP -->
 <div class="cs-stat-strip">
-  <span>50K events/min</span>
-  <span class="sep">·</span>
-  <span>&lt;30s end-to-end latency</span>
+  <span>My own build, code on GitHub</span>
   <span class="sep">·</span>
   <span>4 Kinesis shards</span>
   <span class="sep">·</span>
-  <span>Iceberg MERGE INTO CDC</span>
+  <span>60-second batches</span>
+  <span class="sep">·</span>
+  <span>3 alarms</span>
 </div>
 
 <!-- SITUATION -->
@@ -703,10 +710,9 @@ footer span {
   </div>
   <div class="cs-content">
     <canvas class="section-stick think" id="stick-s1" width="82" height="160"></canvas>
-    <h2>The Situation</h2>
-    <p>A data team running batch ETL every 4 hours. On paper that sounds fine — until a fraud signal surfaces at 11pm and the analyst only sees it at 3am when the next batch runs. Payment failures, inventory depletion, and anomalies all landed in the warehouse four hours late.</p>
-    <p>The existing pipeline was an S3 dump → Glue job → Redshift pattern. Solid for reporting, totally wrong for anything time-sensitive. Duplicate records on retry were silently dropped or double-counted. There were no consumer lag alarms. Failures were discovered by analysts, not systems.</p>
-    <p>The ask: replace the batch window with a streaming pipeline that surfaces events within 30 seconds, handles at-least-once Kinesis delivery safely, and keeps Iceberg tables consistent.</p>
+    <h2>The Problem</h2>
+    <p>A batch job every few hours is fine for reports. It is too slow when you want to know about a failed payment while the customer is still there.</p>
+    <p>Streaming fixes the wait and brings two new problems. Kinesis can deliver the same event twice, and one broken record can hold up the good ones behind it. I am building this pipeline around those two.</p>
   </div>
 </div>
 
@@ -722,44 +728,37 @@ footer span {
     <div class="arch-diagram-label">Architecture</div>
     <div class="mermaid">
 graph LR
-    PROD["Event Producers
-API · Mobile · IoT"] --> KDS["Kinesis Data Streams
+    PROD["Sample
+event producer"] --> KDS["Kinesis Data Streams
 4 shards · 24h retention"]
-    KDS --> LAMBDA["Lambda Consumer
-batch 100 · parallelization 2"]
-    LAMBDA --> DLQ["SQS DLQ
-invalid records"]
-    KDS --> GLUE["Glue Streaming PySpark
-micro-batch every 60s"]
-    GLUE -->|"MERGE INTO CDC"| ICE[("Apache Iceberg
-S3 partitioned by event_date")]
-    ICE --> ATH["Amazon Athena
-real-time SQL"]
+    KDS --> LAMBDA["Checker Lambda
+100 records at a time"]
+    LAMBDA -->|"bad records"| DLQ["SQS queue"]
+    KDS --> GLUE["Glue Streaming
+every 60 seconds
+(in progress)"]
+    GLUE -->|"merge on event ID"| ICE[("Apache Iceberg
+on S3, by date")]
+    ICE --> ATH["Amazon Athena"]
     CW["CloudWatch
-IteratorAge alarm"] --> ALERT["Alert on lag &gt; 60s"]
+3 alarms"] --> ALERT["SNS topic"]
     </div>
 
     <ul>
-      <li><strong>Kinesis Data Streams (4 shards):</strong> 4 MB/s ingestion, 24-hour retention for safe replay. Shard count sized at 4× peak expected throughput to leave headroom for traffic spikes.</li>
-      <li><strong>Lambda consumer (validation layer):</strong> Reads from Kinesis in batches of 100. Validates schema, enriches partition keys, routes invalid records to SQS DLQ with full payload — no silent drops.</li>
-      <li><strong>Glue Streaming PySpark job:</strong> 60-second micro-batches. Parses JSON from Kinesis, casts types, filters nulls, deduplicates on <code>event_id</code> within each micro-batch.</li>
-      <li><strong>Apache Iceberg MERGE INTO:</strong> Upserts on <code>event_id</code> make the pipeline idempotent — safe to replay any micro-batch without double-counting. Kinesis's at-least-once guarantee becomes exactly-once in storage.</li>
-      <li><strong>CloudWatch IteratorAge alarm:</strong> Fires if consumer lag exceeds 60 seconds. Catches throughput spikes or job stalls before analysts notice missing data.</li>
+      <li><strong>Kinesis stream:</strong> Four shards, encrypted, with 24 hours of history so events can be read again after a problem.</li>
+      <li><strong>Checker Lambda:</strong> Reads up to 100 records at a time and checks that each one has an ID, a type and a valid time. Bad records go to a queue with the reason, and the rest carry on.</li>
+      <li><strong>Glue streaming job:</strong> Takes a batch every 60 seconds and merges it into Iceberg on the event ID, so an event that arrives twice ends up as one row. This is the part still in progress.</li>
+      <li><strong>Alarms:</strong> CloudWatch raises one when reading falls more than 60 seconds behind, one when the Lambda keeps failing, and one when the bad-record queue fills up.</li>
     </ul>
 
-    <pre class="pipeline-pre">Event Producers (API / Mobile / IoT)
-  └─► Kinesis Data Streams (4 shards, 24h retention)
-        ├─► Lambda Consumer (batch 100, parallel 2)
-        │     └─► SQS DLQ  ← invalid records
-        └─► Glue Streaming PySpark (60s micro-batch)
-              ├─► validate_and_cast()
-              ├─► deduplicate on event_id
-              └─► MERGE INTO Apache Iceberg (S3)
-                    └─► Amazon Athena (real-time queries)
+    <pre class="pipeline-pre">Sample producer
+  └─► Kinesis (4 shards, 24h of history)
+        ├─► Checker Lambda
+        │     └─► bad records ─► SQS queue
+        └─► Glue Streaming, every 60s (in progress)
+              └─► merge on event ID ─► Iceberg ─► Athena
 
-CloudWatch IteratorAge &gt; 60s
-  └─► SNS Alert → on-call engineer</pre>
-
+CloudWatch alarms ─► SNS</pre>
   </div>
 </div>
 
@@ -770,53 +769,44 @@ CloudWatch IteratorAge &gt; 60s
   </div>
   <div class="cs-content">
     <canvas class="section-stick done" id="stick-s3" width="82" height="160"></canvas>
-    <h2>Results</h2>
+    <h2>Where It Stands</h2>
+    <p>The Glue job needs more work before it can run, so there are no speed or volume numbers here yet. I will add them once I have measured them.</p>
 
     <div class="in-numbers">
-      <div class="in-num-item"><span class="in-num-val" style="color:var(--teal)">&lt;30s</span><span class="in-num-label">end-to-end latency</span></div>
-      <div class="in-num-item"><span class="in-num-val" style="color:var(--teal)">50K</span><span class="in-num-label">events per minute</span></div>
-      <div class="in-num-item"><span class="in-num-val" style="color:var(--teal)">−99.8%</span><span class="in-num-label">latency reduction</span></div>
+      <div class="in-num-item"><span class="in-num-val" style="color:var(--teal)">4</span><span class="in-num-label">Kinesis shards</span></div>
+      <div class="in-num-item"><span class="in-num-val" style="color:var(--teal)">100</span><span class="in-num-label">records per check</span></div>
+      <div class="in-num-item"><span class="in-num-val" style="color:var(--teal)">60s</span><span class="in-num-label">between Glue batches</span></div>
     </div>
 
     <div class="results-table-wrap">
       <table class="results-table">
         <thead>
           <tr>
-            <th>Metric</th>
-            <th>Before (Batch ETL)</th>
-            <th>After (Streaming)</th>
+            <th>Part</th>
+            <th>What it does</th>
+            <th>Status</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td class="col-metric">End-to-end latency</td>
-            <td>4+ hours</td>
-            <td class="col-after">&lt;30 seconds</td>
+            <td class="col-metric">Kinesis stream</td>
+            <td>Takes in events, keeps 24 hours</td>
+            <td class="col-after">Written in CDK</td>
           </tr>
           <tr>
-            <td class="col-metric">Fraud signal detection</td>
-            <td>T+4h</td>
-            <td class="col-after">T+30s</td>
+            <td class="col-metric">Checker Lambda</td>
+            <td>Sorts good records from bad</td>
+            <td class="col-after">Written</td>
           </tr>
           <tr>
-            <td class="col-metric">Deduplication</td>
-            <td>None (duplicates on retry)</td>
-            <td class="col-after">Iceberg MERGE INTO</td>
+            <td class="col-metric">Alarms and dashboard</td>
+            <td>Lag, errors and bad records</td>
+            <td class="col-after">Written in CDK</td>
           </tr>
           <tr>
-            <td class="col-metric">Invalid record handling</td>
-            <td>Silent drop</td>
-            <td class="col-after">SQS DLQ + alert</td>
-          </tr>
-          <tr>
-            <td class="col-metric">Consumer lag alarm</td>
-            <td>None</td>
-            <td class="col-after">CloudWatch &lt;60s</td>
-          </tr>
-          <tr>
-            <td class="col-metric">Delivery semantics</td>
-            <td>At-least-once (duplicates)</td>
-            <td class="col-after" style="font-weight:700">Exactly-once in storage</td>
+            <td class="col-metric">Glue streaming job</td>
+            <td>Merges events into Iceberg</td>
+            <td class="col-after">In progress</td>
           </tr>
         </tbody>
       </table>
@@ -845,7 +835,7 @@ CloudWatch IteratorAge &gt; 60s
 
 <!-- CTA -->
 <div class="cs-cta">
-  <p>Need real-time data without the complexity?</p>
+  <p>Work with me on something like this.</p>
   <div class="cta-btn-wrap">
     <canvas class="cta-btn-canvas" id="cta-canvas"></canvas>
     <a href="mailto:ramneek2307@gmail.com" class="cta-btn">Get in touch →</a>

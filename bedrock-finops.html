@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Bedrock FinOps Analyst AI-Powered Cost Intelligence | Ramneek Singh</title>
+<title>AI Cost Summary on Bedrock | Ramneek Singh</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,900;1,9..144,700&family=DM+Mono:ital,wght@0,300;0,400;1,300&family=Instrument+Sans:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
@@ -666,6 +666,13 @@ footer span {
   .np-arrow { font-size: 36px; }
 }
 
+/* Phones: let the content column shrink so wide tables scroll inside it */
+@media (max-width: 680px) {
+  .cs-section { grid-template-columns: 6px minmax(0, 1fr); gap: 0 20px; }
+  .cs-section, .cs-section:has(.section-stick) { padding-left: 20px; padding-right: 20px; }
+  .cs-metric { font-size: 52px; }
+  .in-numbers .in-num-val { font-size: 30px; }
+}
 </style>
 </head>
 <body>
@@ -686,10 +693,10 @@ footer span {
 <div class="cs-hero">
   <canvas class="hero-pin" id="hero-pin" width="28" height="42" style="transform:rotate(7deg)"></canvas>
   <canvas class="hero-stick" id="hero-stick" width="64" height="110"></canvas>
-  <div class="cs-tag">AI Engineering / FinOps Intelligence</div>
-  <div class="cs-metric">Zero analyst hours</div>
-  <div class="cs-metric-unit">for weekly cost reporting</div>
-  <p class="cs-sub">A financial services data team needed executive-grade FinOps reporting without hiring a cloud cost analyst.</p>
+  <div class="cs-tag">AI Engineering / Bedrock FinOps</div>
+  <div class="cs-metric">Your AWS bill</div>
+  <div class="cs-metric-unit">written up in plain English</div>
+  <p class="cs-sub">My own build, still a prototype. A nightly Lambda that asks Claude on Amazon Bedrock to write a short summary of AWS costs.</p>
   <div class="cs-hr-wrap">
     <canvas class="cs-hr-canvas" id="hero-hr-canvas" height="8"></canvas>
   </div>
@@ -697,13 +704,13 @@ footer span {
 
 <!-- STAT STRIP -->
 <div class="cs-stat-strip">
-  <span>Nightly execution</span>
+  <span>My own build, code on GitHub</span>
   <span class="sep">·</span>
-  <span>Claude 3.5 Sonnet</span>
+  <span>Runs at 03:00 UTC</span>
   <span class="sep">·</span>
-  <span>~$0.05 per report</span>
+  <span>Up to 400 words</span>
   <span class="sep">·</span>
-  <span>S3-backed archive</span>
+  <span>Saved to S3</span>
 </div>
 
 <!-- SECTION 01 -->
@@ -713,8 +720,9 @@ footer span {
   </div>
   <div class="cs-content">
     <canvas class="section-stick think" id="stick-s1" width="82" height="160"></canvas>
-    <h2>The Brief</h2>
-    <p>A financial services data team was spending 3-4 hours per week manually querying Athena, compiling Lambda utilization stats, and writing cost summaries for engineering leadership. The brief was to fully automate the audit-to-summary pipeline and surface insights in plain English every morning without adding headcount.</p>
+    <h2>The Problem</h2>
+    <p>Cost Explorer has the numbers. Someone still has to read them, decide what matters and write it down, and that is the part that gets skipped in a busy week.</p>
+    <p>I built this as an add-on to my FinOps Audit, to see if that write-up could be waiting every morning.</p>
   </div>
 </div>
 
@@ -725,41 +733,38 @@ footer span {
   </div>
   <div class="cs-content">
     <canvas class="section-stick create" id="stick-s2" width="82" height="160"></canvas>
-    <h2>What Was Delivered</h2>
+    <h2>What I Built</h2>
 
     <div class="arch-diagram-label">Architecture</div>
     <div class="mermaid">
 graph LR
+    AUDIT["FinOps Audit
+02:00 UTC"] --> S3C[("S3
+costs and findings")]
     EB["EventBridge
-03:00 UTC"] --> LM["Lambda
-bedrock-insights"]
-    LM --> S3R[("S3
-Right-Sizing Reports")]
-    LM --> S3C[("S3
-Cost Explorer Data")]
-    S3R --> BR["Amazon Bedrock
-Claude 3.5 Sonnet"]
-    S3C --> BR
-    BR -->|"plain-English
-summary"| S3O[("S3
-bedrock-insights/
-YYYY-MM-DD")]
+03:00 UTC"] --> LM["Summary Lambda"]
+    S3C -->|"to fix"| LM
+    LM --> BR["Amazon Bedrock
+Claude"]
+    BR -->|"summary"| S3O[("S3
+one folder per day")]
     </div>
 
-
     <ul>
-      <li>Nightly Lambda (03:00 UTC) reads right-sizing reports and Cost Explorer data from S3</li>
-      <li>Calls Claude 3.5 Sonnet via Amazon Bedrock with a structured FinOps prompt</li>
-      <li>Generates a 400-word plain-English executive summary with prioritized actions</li>
-      <li>Saves report to S3 under bedrock-insights/YYYY-MM-DD/ with JSON metadata</li>
-      <li>CDK-deployed with scoped IAM (bedrock:InvokeModel + S3 read) and EventBridge schedule</li>
+      <li><strong>Nightly run:</strong> EventBridge starts it at 03:00 UTC, an hour after the audit collects the cost data.</li>
+      <li><strong>What it asks for:</strong> The biggest costs and trends, quick wins for this week, bigger changes for the next few months, and what they could save.</li>
+      <li><strong>What you get:</strong> A summary of up to 400 words, saved to S3 in a folder for that day.</li>
     </ul>
 
-    <pre class="pipeline-pre">EventBridge 03:00 UTC
-  → Lambda (bedrock_insights)
-    → S3 (cost-explorer/ + right-sizing-reports/)
-    → Bedrock claude-3-5-sonnet
-    → S3 (bedrock-insights/YYYY-MM-DD/finops_report.json)</pre>  </div>
+    <pre class="pipeline-pre">FinOps Audit (02:00 UTC)
+  └─► costs and findings ─► S3
+
+EventBridge (03:00 UTC)
+  └─► Summary Lambda
+        ├─► reads costs and findings from S3 (to fix)
+        ├─► asks Claude on Bedrock for a summary
+        └─► saves it to S3, one folder per day</pre>
+  </div>
 </div>
 
 <!-- SECTION 03 -->
@@ -769,57 +774,44 @@ YYYY-MM-DD")]
   </div>
   <div class="cs-content">
     <canvas class="section-stick done" id="stick-s3" width="82" height="160"></canvas>
-    <h2>Impact</h2>
+    <h2>Where It Stands</h2>
+    <p>The schedule, the prompt and the saved report are written. The Lambda does not read the cost figures and audit findings correctly yet, so I am not showing a sample until that is fixed.</p>
 
     <div class="in-numbers">
-      <div class="in-num-item">
-        <span class="in-num-val" style="color:var(--lav)">0 hrs</span>
-        <span class="in-num-label">weekly analyst time</span>
-      </div>
-      <div class="in-num-item">
-        <span class="in-num-val" style="color:var(--lav)">~$0.05</span>
-        <span class="in-num-label">cost per report</span>
-      </div>
-      <div class="in-num-item">
-        <span class="in-num-val" style="color:var(--lav)">8am</span>
-        <span class="in-num-label">delivery time (daily)</span>
-      </div>
+      <div class="in-num-item"><span class="in-num-val" style="color:var(--lav)">Nightly</span><span class="in-num-label">one run</span></div>
+      <div class="in-num-item"><span class="in-num-val" style="color:var(--lav)">400</span><span class="in-num-label">words at most</span></div>
+      <div class="in-num-item"><span class="in-num-val" style="color:var(--lav)">4</span><span class="in-num-label">parts in each summary</span></div>
     </div>
 
     <div class="results-table-wrap">
       <table class="results-table">
         <thead>
           <tr>
-            <th>Metric</th>
-            <th>Before</th>
-            <th>After</th>
+            <th>Part</th>
+            <th>What it does</th>
+            <th>Status</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td class="col-metric">Weekly analyst hours</td>
-            <td>3-4 hrs</td>
-            <td class="col-after">0 hrs</td>
+            <td class="col-metric">Schedule</td>
+            <td>Starts an hour after the audit</td>
+            <td class="col-after">Written in CDK</td>
           </tr>
           <tr>
-            <td class="col-metric">Cost report format</td>
-            <td>Manual Athena + Excel</td>
-            <td class="col-after">Plain-English AI summary</td>
+            <td class="col-metric">Prompt</td>
+            <td>Asks for costs, quick wins, next steps and savings</td>
+            <td class="col-after">Written</td>
           </tr>
           <tr>
-            <td class="col-metric">Report delivery</td>
-            <td>Ad-hoc, weekly</td>
-            <td class="col-after">Every morning at 8am</td>
+            <td class="col-metric">Cost data and findings</td>
+            <td>Feeds the prompt</td>
+            <td class="col-after">Next to fix</td>
           </tr>
           <tr>
-            <td class="col-metric">Cost per report</td>
-            <td>~$15 (analyst time)</td>
-            <td class="col-after">~$0.05 (Bedrock)</td>
-          </tr>
-          <tr>
-            <td class="col-metric">Missed reporting weeks</td>
-            <td>2-3/quarter</td>
-            <td class="col-after">0</td>
+            <td class="col-metric">Saved report</td>
+            <td>One file a day in S3</td>
+            <td class="col-after">Written</td>
           </tr>
         </tbody>
       </table>
@@ -835,11 +827,10 @@ YYYY-MM-DD")]
   <div class="tech-label">Tech Stack</div>
   <div class="tech-pills">
     <div class="tech-pill-wrap"><canvas class="tech-pill-canvas"></canvas><span class="tech-pill">Amazon Bedrock</span></div>
-    <div class="tech-pill-wrap"><canvas class="tech-pill-canvas"></canvas><span class="tech-pill">Claude 3.5 Sonnet</span></div>
+    <div class="tech-pill-wrap"><canvas class="tech-pill-canvas"></canvas><span class="tech-pill">Claude</span></div>
     <div class="tech-pill-wrap"><canvas class="tech-pill-canvas"></canvas><span class="tech-pill">AWS Lambda</span></div>
     <div class="tech-pill-wrap"><canvas class="tech-pill-canvas"></canvas><span class="tech-pill">Amazon S3</span></div>
     <div class="tech-pill-wrap"><canvas class="tech-pill-canvas"></canvas><span class="tech-pill">Amazon EventBridge</span></div>
-    <div class="tech-pill-wrap"><canvas class="tech-pill-canvas"></canvas><span class="tech-pill">Amazon Athena</span></div>
     <div class="tech-pill-wrap"><canvas class="tech-pill-canvas"></canvas><span class="tech-pill">AWS CDK v2</span></div>
     <div class="tech-pill-wrap"><canvas class="tech-pill-canvas"></canvas><span class="tech-pill">Python 3.12</span></div>
   </div>
@@ -847,7 +838,7 @@ YYYY-MM-DD")]
 
 <!-- CTA -->
 <div class="cs-cta">
-  <p>Need automated intelligence on your AWS costs?</p>
+  <p>Work with me on something like this.</p>
   <div class="cta-btn-wrap">
     <canvas class="cta-btn-canvas" id="cta-canvas"></canvas>
     <a href="mailto:ramneek2307@gmail.com" class="cta-btn">Get in touch →</a>
@@ -860,7 +851,7 @@ YYYY-MM-DD")]
     <div class="np-left">
       <span class="np-label">Next project</span>
       <span class="np-name" style="color:#91C3AA">Bedrock Data Agent</span>
-      <span class="np-desc">NL2SQL · analyst queue → self-serve</span>
+      <span class="np-desc">Ask your tables a question in plain English</span>
     </div>
     <span class="np-arrow" style="color:#91C3AA">→</span>
   </div>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Bedrock Data Agent NL2SQL on Iceberg Gold | Ramneek Singh</title>
+<title>Bedrock Data Agent on Athena | Ramneek Singh</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,900;1,9..144,700&family=DM+Mono:ital,wght@0,300;0,400;1,300&family=Instrument+Sans:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
@@ -666,6 +666,13 @@ footer span {
   .np-arrow { font-size: 36px; }
 }
 
+/* Phones: let the content column shrink so wide tables scroll inside it */
+@media (max-width: 680px) {
+  .cs-section { grid-template-columns: 6px minmax(0, 1fr); gap: 0 20px; }
+  .cs-section, .cs-section:has(.section-stick) { padding-left: 20px; padding-right: 20px; }
+  .cs-metric { font-size: 52px; }
+  .in-numbers .in-num-val { font-size: 30px; }
+}
 </style>
 </head>
 <body>
@@ -686,10 +693,10 @@ footer span {
 <div class="cs-hero">
   <canvas class="hero-pin" id="hero-pin" width="28" height="42" style="transform:rotate(-12deg)"></canvas>
   <canvas class="hero-stick" id="hero-stick" width="64" height="110"></canvas>
-  <div class="cs-tag">AI Engineering / Natural Language Data Access</div>
-  <div class="cs-metric">Ask it anything</div>
-  <div class="cs-metric-unit">get SQL-backed answers in seconds</div>
-  <p class="cs-sub">A data team fielding 20+ ad-hoc analyst requests per week needed a way to put self-service data access in the hands of business users without exposing raw SQL or a BI tool they'd never adopt.</p>
+  <div class="cs-tag">AI Engineering / Bedrock Data Agent</div>
+  <div class="cs-metric">Ask your tables</div>
+  <div class="cs-metric-unit">a question in plain English</div>
+  <p class="cs-sub">My own build. A Bedrock agent that turns a question into SQL, runs it on Athena and explains the answer. It can only read, and some tables are off limits.</p>
   <div class="cs-hr-wrap">
     <canvas class="cs-hr-canvas" id="hero-hr-canvas" height="8"></canvas>
   </div>
@@ -697,13 +704,13 @@ footer span {
 
 <!-- STAT STRIP -->
 <div class="cs-stat-strip">
-  <span>NL2SQL via Bedrock Agent</span>
+  <span>My own build, code on GitHub</span>
   <span class="sep">·</span>
-  <span>Iceberg Gold layer</span>
+  <span>3 actions on Athena</span>
   <span class="sep">·</span>
-  <span>3 Athena action types</span>
+  <span>Read-only</span>
   <span class="sep">·</span>
-  <span>Read-only enforced</span>
+  <span>5 GB scan limit per query</span>
 </div>
 
 <!-- SECTION 01 -->
@@ -713,9 +720,9 @@ footer span {
   </div>
   <div class="cs-content">
     <canvas class="section-stick think" id="stick-s1" width="82" height="160"></canvas>
-    <h2>The Brief</h2>
-    <p>A product data team was handling 20+ ad-hoc analyst SQL requests per week. Business stakeholders wanted revenue cuts, cohort breakdowns, and funnel metrics but lacked SQL skills. The analyst backlog was growing and confidence in the numbers was dropping because requests were slow and inconsistently formatted.</p>
-    <p>The brief was clear: give business users a plain-English interface over the existing Iceberg Gold layer on Athena. No new BI tools, no new data stores. Read-only, with PII access blocked at the architecture level, not just the policy level.</p>
+    <h2>The Problem</h2>
+    <p>Most questions about data are simple. The person asking often does not write SQL, so they wait for someone who does.</p>
+    <p>Letting an AI model query the tables fixes the wait and creates a new worry: it could change something, or read a table it should not. So I put the checks in the code that runs the query, where the model cannot talk its way around them.</p>
   </div>
 </div>
 
@@ -726,52 +733,41 @@ footer span {
   </div>
   <div class="cs-content">
     <canvas class="section-stick create" id="stick-s2" width="82" height="160"></canvas>
-    <h2>What Was Delivered</h2>
+    <h2>What I Built</h2>
 
     <div class="arch-diagram-label">Architecture</div>
     <div class="mermaid">
 graph LR
-    USER["Business User
-Slack / Web / API"] -->|"natural language"| AGENT["Amazon Bedrock Agent
-Claude 3.5 Sonnet"]
-    AGENT --> PREP["Lambda
-Validator
-blocks writes"]
-    AGENT --> EXEC["Lambda
-Athena Executor"]
+    USER["You"] -->|"question"| AGENT["Amazon Bedrock Agent
+Claude"]
+    AGENT -->|"SQL"| EXEC["Lambda
+checks the SQL,
+then runs it"]
     EXEC --> ATH["Amazon Athena"]
-    ATH --> ICE[("Iceberg Gold Layer
+    ATH --> ICE[("Iceberg Gold tables
 S3 + Glue Catalog")]
     ATH --> S3R[("S3
-Query Results")]
-    EXEC -->|"structured data"| AGENT
+results, kept 1 day")]
+    EXEC -->|"rows"| AGENT
     AGENT -->|"plain-English answer"| USER
     </div>
 
-
     <ul>
-      <li>Amazon Bedrock Agent with a custom action group wired to Athena run query, list tables, describe schema</li>
-      <li>Input validation Lambda rejects queries containing write keywords (INSERT, UPDATE, DELETE, DROP, CREATE, ALTER) before they reach Athena</li>
-      <li>Agent grounded on the Iceberg Gold layer only staging and raw tables are outside its scope by IAM policy</li>
-      <li>Structured prompt instructs the agent to explain what it queried, surface row counts, and flag when results might be stale</li>
-      <li>CDK-deployed with scoped IAM roles: agent execution role has athena:StartQueryExecution and s3:GetObject on results bucket only</li>
+      <li><strong>Agent:</strong> Takes the question, looks up which tables fit and writes the SQL.</li>
+      <li><strong>Three actions:</strong> List the tables, describe one, or run a query. It has no other way to reach the data.</li>
+      <li><strong>Read-only check:</strong> The Lambda accepts SELECT, WITH, SHOW and DESCRIBE. Anything that writes is refused before it reaches Athena, even when it is tucked in behind a normal query.</li>
+      <li><strong>Restricted tables:</strong> Tables with names like pii_customers or payment_tokens are refused, and left out when the agent asks what is there.</li>
+      <li><strong>Limits:</strong> Athena stops any query that scans more than 5 GB. The agent gets up to 50 rows back, and result files are deleted after a day.</li>
     </ul>
 
-    <pre class="pipeline-pre">User (plain English)
-  → Bedrock Agent (Claude foundation model)
-    → Action Group: run_query
-        → Validation Lambda (blocks writes)
-        → Athena StartQueryExecution
-        → Iceberg Gold (S3 + Glue catalog)
-        → Results → Agent → Plain-English response
-
-    → Action Group: list_tables
-        → Athena ListTableMetadata
-        → Schema summary → Agent
-
-    → Action Group: describe_table
-        → Athena GetTableMetadata
-        → Column types + partitions → Agent</pre>  </div>
+    <pre class="pipeline-pre">Question in plain English
+  └─► Bedrock agent
+        └─► Lambda
+              ├─► list tables     (restricted ones left out)
+              ├─► describe table  (restricted ones refused)
+              └─► run query       (checked first, then sent to Athena)
+                    └─► rows ─► agent ─► answer in plain English</pre>
+  </div>
 </div>
 
 <!-- SECTION 03 -->
@@ -781,61 +777,50 @@ Query Results")]
   </div>
   <div class="cs-content">
     <canvas class="section-stick done" id="stick-s3" width="82" height="160"></canvas>
-    <h2>Impact</h2>
+    <h2>What Gets Through</h2>
 
     <div class="in-numbers">
-      <div class="in-num-item">
-        <span class="in-num-val" style="color:var(--sage)">20+</span>
-        <span class="in-num-label">weekly requests cleared</span>
-      </div>
-      <div class="in-num-item">
-        <span class="in-num-val" style="color:var(--sage)">3</span>
-        <span class="in-num-label">weekly requests remaining</span>
-      </div>
-      <div class="in-num-item">
-        <span class="in-num-val" style="color:var(--sage)">0</span>
-        <span class="in-num-label">PII exposures possible</span>
-      </div>
+      <div class="in-num-item"><span class="in-num-val" style="color:var(--sage)">3</span><span class="in-num-label">things it can do</span></div>
+      <div class="in-num-item"><span class="in-num-val" style="color:var(--sage)">50</span><span class="in-num-label">rows back at most</span></div>
+      <div class="in-num-item"><span class="in-num-val" style="color:var(--sage)">5 GB</span><span class="in-num-label">scan limit per query</span></div>
     </div>
 
     <div class="results-table-wrap">
       <table class="results-table">
         <thead>
           <tr>
-            <th>Metric</th>
-            <th>Before</th>
-            <th>After</th>
+            <th>The agent tries to</th>
+            <th>Checked by</th>
+            <th>What happens</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td class="col-metric">Weekly ad-hoc requests</td>
-            <td>20+</td>
-            <td class="col-after">2-3 (complex only)</td>
+            <td class="col-metric">Read revenue by day</td>
+            <td>The Lambda</td>
+            <td class="col-after">Runs, and comes back explained</td>
           </tr>
           <tr>
-            <td class="col-metric">Time to answer</td>
-            <td>1-3 days (queue)</td>
-            <td class="col-after">Seconds (self-serve)</td>
+            <td class="col-metric">Delete or change a table</td>
+            <td>The Lambda</td>
+            <td class="col-after">Refused before Athena</td>
           </tr>
           <tr>
-            <td class="col-metric">PII access controls</td>
-            <td>Policy-level (audit risk)</td>
-            <td class="col-after">Architecture-level (agent scope)</td>
+            <td class="col-metric">Read pii_customers</td>
+            <td>The Lambda</td>
+            <td class="col-after">Refused before Athena</td>
           </tr>
           <tr>
-            <td class="col-metric">SQL required</td>
-            <td>Yes</td>
-            <td class="col-after">No</td>
-          </tr>
-          <tr>
-            <td class="col-metric">New tools to learn</td>
-            <td></td>
-            <td class="col-after">None</td>
+            <td class="col-metric">Scan more than 5 GB</td>
+            <td>Athena</td>
+            <td class="col-after">Query is stopped</td>
           </tr>
         </tbody>
       </table>
     </div>
+
+    <p>The read-only and restricted-table checks have tests in the repo that run on every change.</p>
+    <p>One thing to know: AWS closed Bedrock Agents to new accounts in July 2026 and now recommends AgentCore. For a new setup I would build the agent there. The checks sit in their own Lambda, so they are not tied to the old service.</p>
 
   </div>
 </div>
@@ -859,7 +844,7 @@ Query Results")]
 
 <!-- CTA -->
 <div class="cs-cta">
-  <p>Want business users self-serving on your data?</p>
+  <p>Work with me on something like this.</p>
   <div class="cta-btn-wrap">
     <canvas class="cta-btn-canvas" id="cta-canvas"></canvas>
     <a href="mailto:ramneek2307@gmail.com" class="cta-btn">Get in touch →</a>
@@ -872,7 +857,7 @@ Query Results")]
     <div class="np-left">
       <span class="np-label">Next project</span>
       <span class="np-name" style="color:#89B4BC">Realtime ETL Pipeline</span>
-      <span class="np-desc">&lt;30s latency · Kinesis + Glue Streaming</span>
+      <span class="np-desc">Kinesis, Glue Streaming and Iceberg</span>
     </div>
     <span class="np-arrow" style="color:#89B4BC">→</span>
   </div>
