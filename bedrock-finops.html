@@ -696,7 +696,7 @@ footer span {
   <div class="cs-tag">AI Engineering / Bedrock FinOps</div>
   <div class="cs-metric">Your AWS bill</div>
   <div class="cs-metric-unit">written up in plain English</div>
-  <p class="cs-sub">My own build, still a prototype. A nightly Lambda that asks Claude on Amazon Bedrock to write a short summary of AWS costs.</p>
+  <p class="cs-sub">My own build. Every night a Lambda adds up your AWS costs and asks Claude on Amazon Bedrock to write a short summary.</p>
   <div class="cs-hr-wrap">
     <canvas class="cs-hr-canvas" id="hero-hr-canvas" height="8"></canvas>
   </div>
@@ -722,7 +722,7 @@ footer span {
     <canvas class="section-stick think" id="stick-s1" width="82" height="160"></canvas>
     <h2>The Problem</h2>
     <p>Cost Explorer has the numbers. Someone still has to read them, decide what matters and write it down, and that is the part that gets skipped in a busy week.</p>
-    <p>I built this as an add-on to my FinOps Audit, to see if that write-up could be waiting every morning.</p>
+    <p>I built this as an add-on to my FinOps Audit, so the write-up is waiting every morning.</p>
   </div>
 </div>
 
@@ -742,8 +742,9 @@ graph LR
 02:00 UTC"] --> S3C[("S3
 costs and findings")]
     EB["EventBridge
-03:00 UTC"] --> LM["Summary Lambda"]
-    S3C -->|"to fix"| LM
+03:00 UTC"] --> LM["Summary Lambda
+does the sums"]
+    S3C --> LM
     LM --> BR["Amazon Bedrock
 Claude"]
     BR -->|"summary"| S3O[("S3
@@ -752,8 +753,9 @@ one folder per day")]
 
     <ul>
       <li><strong>Nightly run:</strong> EventBridge starts it at 03:00 UTC, an hour after the audit collects the cost data.</li>
-      <li><strong>What it asks for:</strong> The biggest costs and trends, quick wins for this week, bigger changes for the next few months, and what they could save.</li>
-      <li><strong>What you get:</strong> A summary of up to 400 words, saved to S3 in a folder for that day.</li>
+      <li><strong>The sums:</strong> The Lambda totals 30 days of costs per service and sets the last 7 days against the 7 before. Claude only does the writing, so you can check every figure against the data.</li>
+      <li><strong>The findings:</strong> It adds what the audit found: oversized Lambda functions with an estimated saving, and Glue jobs worth a look.</li>
+      <li><strong>The summary:</strong> Biggest costs and trends, quick wins for this week, bigger changes for later, and what they could save. Saved to S3 in a folder for that day.</li>
     </ul>
 
     <pre class="pipeline-pre">FinOps Audit (02:00 UTC)
@@ -761,8 +763,8 @@ one folder per day")]
 
 EventBridge (03:00 UTC)
   └─► Summary Lambda
-        ├─► reads costs and findings from S3 (to fix)
-        ├─► asks Claude on Bedrock for a summary
+        ├─► adds up costs and findings
+        ├─► asks Claude to write it up
         └─► saves it to S3, one folder per day</pre>
   </div>
 </div>
@@ -774,48 +776,49 @@ EventBridge (03:00 UTC)
   </div>
   <div class="cs-content">
     <canvas class="section-stick done" id="stick-s3" width="82" height="160"></canvas>
-    <h2>Where It Stands</h2>
-    <p>The schedule, the prompt and the saved report are written. The Lambda does not read the cost figures and audit findings correctly yet, so I am not showing a sample until that is fixed.</p>
+    <h2>What Goes In</h2>
 
     <div class="in-numbers">
-      <div class="in-num-item"><span class="in-num-val" style="color:var(--lav)">Nightly</span><span class="in-num-label">one run</span></div>
+      <div class="in-num-item"><span class="in-num-val" style="color:var(--lav)">30</span><span class="in-num-label">days of costs</span></div>
+      <div class="in-num-item"><span class="in-num-val" style="color:var(--lav)">10</span><span class="in-num-label">biggest services</span></div>
       <div class="in-num-item"><span class="in-num-val" style="color:var(--lav)">400</span><span class="in-num-label">words at most</span></div>
-      <div class="in-num-item"><span class="in-num-val" style="color:var(--lav)">4</span><span class="in-num-label">parts in each summary</span></div>
     </div>
 
     <div class="results-table-wrap">
       <table class="results-table">
         <thead>
           <tr>
-            <th>Part</th>
-            <th>What it does</th>
-            <th>Status</th>
+            <th>Part of the summary</th>
+            <th>Comes from</th>
+            <th>So you can</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td class="col-metric">Schedule</td>
-            <td>Starts an hour after the audit</td>
-            <td class="col-after">Written in CDK</td>
+            <td class="col-metric">Biggest costs</td>
+            <td>Cost Explorer, by service</td>
+            <td class="col-after">See where the money goes</td>
           </tr>
           <tr>
-            <td class="col-metric">Prompt</td>
-            <td>Asks for costs, quick wins, next steps and savings</td>
-            <td class="col-after">Written</td>
+            <td class="col-metric">Trends</td>
+            <td>This week against last week</td>
+            <td class="col-after">Spot what is climbing</td>
           </tr>
           <tr>
-            <td class="col-metric">Cost data and findings</td>
-            <td>Feeds the prompt</td>
-            <td class="col-after">Next to fix</td>
+            <td class="col-metric">Quick wins</td>
+            <td>The Lambda and Glue audit</td>
+            <td class="col-after">Pick what to fix first</td>
           </tr>
           <tr>
-            <td class="col-metric">Saved report</td>
-            <td>One file a day in S3</td>
-            <td class="col-after">Written</td>
+            <td class="col-metric">Possible savings</td>
+            <td>The audit's own estimates</td>
+            <td class="col-after">Decide if it is worth it</td>
           </tr>
         </tbody>
       </table>
     </div>
+
+    <p>If the cost data is missing, it stops with an error. It never writes a summary out of nothing.</p>
 
   </div>
 </div>
