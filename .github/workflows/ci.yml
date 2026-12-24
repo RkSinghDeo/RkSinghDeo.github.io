@@ -20,3 +20,5 @@ jobs:
       # gets checked. The Hugo source is not deployed yet.
       - name: check local links and assets
         run: python scripts/check_site.py
+      - name: unit tests for the checker
+        run: python -m unittest discover tests
