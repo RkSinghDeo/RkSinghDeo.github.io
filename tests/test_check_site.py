@@ -79,6 +79,26 @@ class MainTest(unittest.TestCase):
         self.assertEqual([r for _, r in collector.refs], ["nope.css", "nope.js"])
         self.assertEqual(check_site.main(), 1)
 
+    def test_id_lookup_with_matching_element_passes(self):
+        (self.root / "index.html").write_text(
+            '<span id="footer-year">2026</span>'
+            "<script>document.getElementById('footer-year').textContent = 1;</script>"
+        )
+        self.assertEqual(check_site.main(), 0)
+
+    def test_id_lookup_without_element_fails(self):
+        # e.g. the year script kept after the span it fills was deleted
+        (self.root / "index.html").write_text(
+            '<span class="footer-copy">2026</span>'
+            '<script>document.getElementById("footer-year").textContent = 1;</script>'
+        )
+        self.assertEqual(check_site.main(), 1)
+
+    def test_id_must_be_on_the_same_page(self):
+        (self.root / "a.html").write_text('<div id="hero-pin"></div>')
+        (self.root / "b.html").write_text("<script>getElementById('hero-pin')</script>")
+        self.assertEqual(check_site.main(), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
