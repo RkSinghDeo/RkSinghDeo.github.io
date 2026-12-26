@@ -603,22 +603,6 @@ main { position: relative; z-index: 1; }
   background: var(--rule); /* placeholder bg while image loads */
 }
 
-/* Placeholder when photo hasn't been added yet */
-.me-photo-placeholder {
-  width: 100%;
-  aspect-ratio: 4/5;
-  background: var(--rule);
-  border-radius: 2px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: 'DM Mono', monospace;
-  font-size: 12px;
-  color: var(--pencil);
-  text-align: center;
-  line-height: 1.5;
-}
-
 .me-photo-rough {
   position: absolute;
   inset: -7px;
@@ -709,14 +693,6 @@ main { position: relative; z-index: 1; }
   font-size: clamp(28px, 2.8vw, 36px);
   margin-bottom: 6px;
 }
-.me-proof-val--inf {
-  font-size: clamp(56px, 5.5vw, 72px);
-  line-height: 1;
-  letter-spacing: 0.05em;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
 .me-proof-sep--sm {
   height: 52px;
   min-height: 52px;
@@ -1236,8 +1212,7 @@ footer {
 
     <div class="me-photo-col">
       <div class="me-photo-wrap">
-        <img src="assets/ramneek.jpg" alt="Ramneek Singh" class="me-photo" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-        <div class="me-photo-placeholder" style="display:none">📸<br>Drop assets/ramneek.jpg<br>here</div>
+        <img src="assets/ramneek.jpg" alt="Ramneek Singh" class="me-photo" onerror="this.style.display='none'">
         <canvas class="me-photo-rough" id="me-photo-canvas"></canvas>
       </div>
       <div class="me-tagline">AWS Data Engineer</div>
@@ -1277,12 +1252,6 @@ footer {
           <div class="me-proof-val" style="color:var(--amber)" data-prefix="$" data-from="100" data-target="0">$0</div>
           <div class="me-proof-unit">to scope your project</div>
           <div class="me-proof-desc">understand the problem before any money moves</div>
-        </div>
-        <canvas class="me-proof-sep me-proof-sep--sm" width="20"></canvas>
-        <div class="me-proof-item me-proof-item--center">
-          <div class="me-proof-val me-proof-val--inf" style="color:var(--lav)" data-infinite="true">∞</div>
-          <div class="me-proof-unit">days after handover support</div>
-          <div class="me-proof-desc">questions, tweaks, whatever comes up — anytime</div>
         </div>
         <canvas class="me-proof-sep me-proof-sep--sm" width="20"></canvas>
         <div class="me-proof-item me-proof-item--center">
@@ -1380,7 +1349,7 @@ footer {
         </ul>
         <div class="card-cta" style="color:var(--lav)">View project →</div>
         <div class="card-repo-link">
-          <a href="https://github.com/RkSinghDeo/aws-cost-optimizer" target="_blank" rel="noopener" class="repo-link" onclick="event.stopPropagation()">⌥ github / aws-cost-optimizer</a>
+          <a href="https://github.com/RkSinghDeo/aws-cost-optimizer/tree/main/lambdas/bedrock_insights" target="_blank" rel="noopener" class="repo-link" onclick="event.stopPropagation()">⌥ aws-cost-optimizer / bedrock_insights</a>
         </div>
       </div>
     </div>
@@ -1550,7 +1519,7 @@ footer {
     <span class="footer-sep">·</span>
     <a href="https://github.com/RkSinghDeo" target="_blank" rel="noopener" class="footer-link">GitHub</a>
     <span class="footer-sep">·</span>
-    <span class="footer-copy">© 2025 Ramneek Singh</span>
+    <span class="footer-copy">© <span id="footer-year">2026</span> Ramneek Singh</span>
   </div>
 </footer>
 
@@ -1692,11 +1661,6 @@ function drawHero() {
   rc.line(198, 76, 190, 62, { stroke:'#C8A97A', strokeWidth:2, roughness:1 });
   rc.line(198, 76, 210, 66, { stroke:'#C8A97A', strokeWidth:2, roughness:1 });
 
-  // "$33K saved" label — bold, rose, larger
-  ctx.font = '700 22px DM Mono, monospace';
-  ctx.fillStyle = '#D29B8C';
-  ctx.fillText('$33K saved', 188, 22);
-
   // Divider line down center
   rc.line(275, 130, 275, 350, { stroke:'#EAE7E2', strokeWidth:1, roughness:1 });
 
@@ -1788,26 +1752,6 @@ function animateCounters() {
     observer.observe(el);
   });
 
-  document.querySelectorAll('[data-infinite]').forEach(el => {
-    el.textContent = '0';
-    let start = 0;
-    const duration = 2200;
-    const step = (timestamp) => {
-      if (!start) start = timestamp;
-      const progress = Math.min((timestamp - start) / duration, 1);
-      if (progress < 1) {
-        const eased = 1 - Math.pow(1 - progress, 2);
-        el.textContent = Math.round(eased * 365);
-        requestAnimationFrame(step);
-      } else {
-        el.textContent = '∞';
-      }
-    };
-    const observer = new IntersectionObserver(entries => {
-      if (entries[0].isIntersecting) { requestAnimationFrame(step); observer.disconnect(); }
-    }, { threshold: 0.3 });
-    observer.observe(el);
-  });
 }
 
 // ─── Metric stickmen ─────────────────────────────────────────────────────────
@@ -2001,6 +1945,9 @@ window.addEventListener('load', () => {
 window.addEventListener('resize', () => {
   drawMePhotoRough();
 });
+
+// the html says 2026 so the footer is right without js; this keeps it current
+document.getElementById('footer-year').textContent = new Date().getFullYear();
 </script>
 </body>
 </html>
