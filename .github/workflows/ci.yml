@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: "3.12"
       # GitHub Pages serves the static html at the repo root, so that is what
-      # gets checked. The Hugo source is not deployed yet.
+      # gets checked. There is no build step.
       - name: check local links and assets
         run: python scripts/check_site.py
       - name: unit tests for the checker
